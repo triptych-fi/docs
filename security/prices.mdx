@@ -1,0 +1,35 @@
+---
+title: "Prices"
+description: "Which price Triptych uses for what, and why."
+---
+
+<Info>
+  **No pool price is ever used to judge a position.** The health check, liquidations and borrow limits read an oracle price, from [Chainlink](https://chain.link).
+</Info>
+
+| | Oracle price | Pool price |
+|---|---|---|
+| Source | Chainlink | The pool itself |
+| Used by | The contracts | The app |
+| For | Health, liquidations, borrow limits | Size, margin, PnL, what closing returns |
+
+## Why the contracts use an oracle
+
+A pool's price is the result of its last trade. Someone with enough money can push it far from the real price for a moment. A lending protocol that trusted it would let them borrow against inflated collateral or liquidate healthy positions.
+
+Chainlink's feeds are run by independent operators who gather prices from many markets and publish an agreed value. One pool, or one block, can't move them. Triptych values every position from those prices plus the position's own liquidity and range.
+
+Every token listed today uses a Chainlink feed. A token Chainlink doesn't cover could be listed with a [Pyth](https://www.pyth.network) price, read through a wrapper with the same form, a 60-second age limit and an added check on Pyth's confidence. Which feed each token uses is public on chain.
+
+A token's feed can be replaced by the admin. While the old feed is live, the new one must agree with it within 1%. See [What the admin can and can't do](/security/admin-powers).
+
+## Why the app shows the pool price
+
+When you close a position, you trade at the pool's price. So the app uses it for what a position is worth to you now. The two are normally within a small fraction of a percent.
+
+## Limits of an oracle
+
+- **It is not continuous.** A feed updates when the price has moved by a set amount, or after a set time. The stress factors in the [health check](/math/health-check) are sized to cover that drift plus the time a liquidator needs.
+- **It can go stale.** If a feed stops updating, Triptych stops using it after a time limit. Anything that needs its price (borrowing, removing margin, liquidation) waits until it returns.
+- **It can be wrong.** No on-chain check can fully rule out a bad value.
+- **Stock feeds stop when markets close.** See [Stock tokens](/stocks/stock-tokens).

@@ -1,0 +1,39 @@
+---
+title: "Stock tokens"
+description: "Trade and provide liquidity in supported tokenized stocks 24/7, and how pricing works when markets close."
+---
+
+Triptych supports 24/7 trading and liquidity provision in tokenized stocks and funds, such as SPY, NVDA, and GLD, paired with USDG or ETH. You can provide liquidity in any supported stock around the clock and borrow against it like any other pair, with a few rules when traditional markets are closed.
+
+<Warning>
+  A stock token is not the stock. A third party issues it to track the stock's price. It gives you no shares, votes or dividends, and its value depends on that issuer. The issuer can also pause transfers of the token, which blocks closing a position in it until the pause is lifted.
+</Warning>
+
+## While a market is closed
+
+The tokens trade on chain around the clock, but a stock's price feed doesn't. Triptych treats a stock's market as **closed** from Friday 20:00 to Sunday 20:00 New York time, on US market holidays, and while the issuer pauses the token's price. GLD's feed runs around the clock, so only a pause closes it.
+
+| | Open | Closed |
+|---|---|---|
+| Open a position | Yes | At 1x only |
+| Borrow or raise leverage | Yes | No |
+| Remove margin | Yes | No |
+| Add margin, repay, close | Yes | Yes |
+| Health and liquidation prices | Live oracle price | Chainlink's last close |
+| Value and PnL | Pool price | Pool price |
+
+Anything that increases risk waits for the market to reopen. Anything that reduces it is always allowed.
+
+The pool price keeps moving as people trade on news while the oracle price stands still. The app shows your position's **value** at the pool price, because that is what closing would pay, and its **health** at the last close, because that is what the contracts check.
+
+## The gap at the open
+
+<Frame>
+  <img src="/images/stock-gap.svg" alt="Oracle and pool price over a market close" />
+</Frame>
+
+When the market reopens, the oracle price jumps to the new level in one step. A position that looked healthy at Friday's close can be below 1.00 at the reopen, and be liquidated immediately, with no warning.
+
+Before a close, especially a weekend or a holiday, lower your leverage, widen your range, or close the position.
+
+Each stock's stress factor, the price move the [health check](/trade/health-and-liquidation) plans for, leaves room for these gaps: today 1.10 for most stocks, and 1.04 for the SPY and GLD funds, whose opens rarely gap more than a few percent. That lowers the leverage available. It does not remove the risk: if a stock gaps further, positions can end up worth less than their debt, and that loss falls on the market's [lenders](/lend/lender-risks).

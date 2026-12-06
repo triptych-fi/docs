@@ -1,0 +1,51 @@
+---
+title: "Supplying"
+description: "Lend a token to liquidity providers and earn the interest they pay."
+---
+
+Lenders supply tokens to a market. Liquidity providers borrow them and pay interest. The interest, less a share kept as reserves, goes to the lenders.
+
+## Where you lend
+
+Markets sit in lending pools, one market per token in each pool.
+
+- **Core** is one pool shared by Uniswap v3, Uniswap v4 and Fables. USDG supplied there is lent to positions on all three, at one rate.
+- An **isolated** pool lends to one exchange only. A new exchange starts in a pool of its own. There are none yet.
+
+Anyone can create a market for a token that has a price feed in the protocol's oracle.
+
+## Supply and withdraw
+
+On **Lend**, pick a pool and a token, enter an amount and select **Supply**. The panel shows the supply APR and utilization after your deposit. Interest is added to your balance continuously; there is nothing to claim.
+
+<Frame caption="Lend: the Core pool's markets, and the supply panel on the right.">
+  <img src="/images/app-lend.webp" alt="The Lend page" />
+</Frame>
+
+Withdraw at any time, up to what isn't lent out. At very high utilization a large withdrawal may have to wait. The [interest rate](/lend/interest-rates) rises steeply then, which draws in lenders and pushes borrowers to repay.
+
+What you supply is also listed on **Portfolio**, under **Lending**.
+
+<Frame caption="Portfolio, Lending: what you supplied to each market and what it earned.">
+  <img src="/images/app-portfolio-lending.webp" alt="Lending on the Portfolio page" />
+</Frame>
+
+## What a market shows
+
+| Figure | Meaning |
+|---|---|
+| **Supplied** | Everything lenders have put in. |
+| **Borrowed** | The part currently lent out. |
+| **Utilization** | Borrowed as a share of supplied. |
+| **Supply APR** | What lenders earn now, as a yearly rate. |
+| **Borrow APR** | What borrowers pay now. |
+| **Available to withdraw** | Your supply, up to what isn't lent out. |
+| **Earned to date** | Interest your supply has earned so far. |
+
+Each market keeps a share of the interest as protocol reserves: its **reserve factor**, 20% when the market is created. See [Interest rates](/lend/interest-rates#what-lenders-earn).
+
+Tokens that aren't borrowed stay in the lending contract. Triptych doesn't lend them to other protocols.
+
+<Note>
+  Lending isn't risk-free. See [Lender risks](/lend/lender-risks).
+</Note>

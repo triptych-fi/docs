@@ -1,0 +1,76 @@
+---
+title: "Build with Triptych"
+description: "The SDKs, what each is for, and the shortest path to a first transaction."
+---
+
+| Package | Language | Use it for |
+|---|---|---|
+| `@triptych/sdk` | TypeScript | Reading state, building and sending transactions, history, agent tools |
+| `@triptych/sdk-core` | TypeScript (WebAssembly) | The Rust crates below, in a browser or Node |
+| `triptych-sdk-core` | Rust | The contracts' math, bit for bit |
+| `triptych-sdk-flows` | Rust | Sizing a transaction: swaps, borrows, repayments, minimums |
+| `triptych-sdk-metrics` | Rust | What an app shows: values, profit, rates, totals |
+
+All are MIT licensed. Every number the TypeScript SDK computes comes from the Rust crates, so every app built on them shows the same figures. The SDK and platform are also built for agents: connect a bot or AI agent to a user's [ZeroDev](/features/smart-account) smart account with `@triptych/sdk/session`, or run it with a dedicated wallet via [Trading bots](/features/trading-bots).
+
+<Note>
+  The SDK is not on npm or crates.io yet. It will be open-sourced soon, under the package names above.
+</Note>
+
+## First transaction
+
+A complete script: it lends 100 USDG and prints the receipt. Save it as `supply.ts` and run it with `PRIVATE_KEY=0x... npx tsx supply.ts`.
+
+```ts supply.ts
+import { createPublicClient, createWalletClient, formatUnits, type Hex, http } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { robinhood } from "viem/chains";
+import { createTriptychClient, getDeployment } from "@triptych/sdk";
+
+// 1. One client reads the chain, one signs
+const transport = http(process.env.RPC_URL); // unset: the chain's public RPC
+const publicClient = createPublicClient({ chain: robinhood, transport });
+const wallet = createWalletClient({
+  account: privateKeyToAccount(process.env.PRIVATE_KEY as Hex),
+  chain: robinhood,
+  transport,
+});
+
+// 2. Triptych on one exchange: "uniswap-v3", "uniswap-v4" or "fables". All three share the same lending markets
+const triptych = createTriptychClient({ publicClient, wallet, deployment: getDeployment(robinhood.id, "uniswap-v3")! });
+const usdg = triptych.deployment.external.stable;
+
+// 3. Prepare: reads the chain, signs nothing
+const supply = await triptych.supply({ asset: usdg, amount: 100_000000n }); // 100 USDG (6 decimals)
+console.log("supply APR:", formatUnits(supply.preview.supplyAprWad, 16), "%");
+
+// 4. Send: the approval if one is missing, then the supply
+if (supply.warnings.length > 0) throw new Error(supply.warnings.map((w) => w.message).join("; "));
+const receipt = await supply.execute();
+console.log(receipt.status, receipt.transactionHash);
+
+// Later: take it back, with its interest
+const withdraw = await triptych.withdraw({ asset: usdg, amount: "all" });
+await withdraw.execute();
+```
+
+Every action has the same four steps: make the clients, prepare, read the preview and warnings, `execute()`.
+
+## Where to go
+
+<Columns cols={2}>
+  <Card title="TypeScript SDK" icon="braces" href="/integrate/typescript">
+    Open and manage positions, lend, read markets and history.
+  </Card>
+  <Card title="Rust SDK" icon="cog" href="/integrate/rust">
+    Health, liquidation prices and max leverage, off chain.
+  </Card>
+  <Card title="Liquidations" icon="gavel" href="/integrate/liquidations">
+    Run a liquidator with no capital.
+  </Card>
+  <Card title="Build with AI" icon="bot" href="/integrate/agents">
+    llms.txt, the docs MCP server and agent tools.
+  </Card>
+</Columns>
+
+To call the contracts directly, see [Architecture](/contracts/architecture), [How the contracts work](/contracts/how-they-work) and [Addresses](/contracts/addresses).

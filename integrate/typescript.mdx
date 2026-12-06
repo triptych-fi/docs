@@ -1,0 +1,191 @@
+---
+title: "TypeScript SDK"
+description: "Read state, open and manage positions, lend and read history with @triptych/sdk."
+---
+
+Set up the client as in [Build with Triptych](/integrate/overview#first-transaction). One client is one exchange's deployment: `"uniswap-v3"`, `"uniswap-v4"` or `"fables"`. All three borrow from the same lending markets.
+
+## How an action works
+
+Every action is an **intent**. Preparing one reads the chain and signs nothing. It returns:
+
+| Field | What it is |
+|---|---|
+| `preview` | What will happen: size, debt, health, liquidation prices |
+| `warnings` | Problems that don't stop you, each with a stable `code` |
+| `approvals` | The approvals the account still needs |
+| `execute()` | Sends the missing approvals, then the action, and returns its receipt |
+| `send()` | Simulates, then sends the action alone |
+| `calls()` | The same action as plain calls, for a sender that batches |
+
+A client made with a `wallet` sends with it and uses its address as the `account`. Without one it still reads and prepares: pass `account` to the intent and the wallet to `send(wallet)` or `execute(wallet)`.
+
+Tokens move through Permit2: each token is approved to Permit2 once, and every send then signs the router's allowance for free.
+
+## Open with leverage
+
+A complete script: 3x on ETH / USDG with 100 USDG of margin. Run it with `PRIVATE_KEY=0x... npx tsx open.ts`.
+
+```ts open.ts
+import { createPublicClient, createWalletClient, formatUnits, type Hex, http } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { robinhood } from "viem/chains";
+import { createTriptychClient, getDeployment } from "@triptych/sdk";
+
+// 1. One client reads the chain, one signs
+const transport = http(process.env.RPC_URL); // unset: the chain's public RPC
+const publicClient = createPublicClient({ chain: robinhood, transport });
+const wallet = createWalletClient({
+  account: privateKeyToAccount(process.env.PRIVATE_KEY as Hex),
+  chain: robinhood,
+  transport,
+});
+
+// 2. Triptych on one exchange: "uniswap-v3", "uniswap-v4" or "fables"
+const triptych = createTriptychClient({ publicClient, wallet, deployment: getDeployment(robinhood.id, "uniswap-v3")! });
+const { weth, stable: usdg } = triptych.deployment.external;
+
+// 3. ETH's price in USDG now, from the oracle, to put the range around
+const pair = await triptych.pair(weth, usdg);
+const price = Number(pair.price0Wad) / Number(pair.price1Wad);
+
+// 4. Prepare: 3x on ETH / USDG, 100 USDG of margin, 10% either side of the price. Nothing is signed
+const open = await triptych.openPosition({
+  pair: { token0: weth, token1: usdg }, // any order
+  pool: { fee: 3000 }, // v4: { fee, tickSpacing }; Fables: { hooks, tickSpacing }
+  range: { lowerPrice: price * 0.9, upperPrice: price * 1.1, quote: usdg },
+  margin: { token: usdg, amount: 100_000000n }, // 100 USDG (6 decimals)
+  leverage: 3, // 100 of margin, 200 borrowed
+  borrow: "pair", // both tokens, in the range's ratio; or "token0", "token1", { token0Bps }
+});
+
+// 5. Read what it would do
+const usd = (wad: bigint) => Number(formatUnits(wad, 18)).toFixed(2);
+console.log("size:", usd(open.preview.collateralUsdWad), "debt:", usd(open.preview.debtUsdWad));
+console.log("health:", formatUnits(open.preview.healthWad, 18)); // above 1 is safe
+console.log("liquidated below", open.preview.liquidation?.lowerPrice, "or above", open.preview.liquidation?.upperPrice);
+
+// 6. Send: the approval if one is missing, then the open, in that order
+if (open.warnings.length > 0) throw new Error(open.warnings.map((w) => w.message).join("; "));
+const receipt = await open.execute();
+console.log(receipt.status, receipt.transactionHash);
+```
+
+`borrow` sets what the debt is in, and so the position's [exposure](/trade/leverage-and-exposure#five-position-types): `"pair"` (balanced), `"token0"`, `"token1"`, or `{ token0Bps: 7000 }` for 70% of the debt's value in token0. `token0` and `token1` are the pair as the exchange sorts it: read them from `open.preview`.
+
+## Lower leverage
+
+A complete script: it finds the wallet's position and brings it down to 2x. `INDEXER_URL` is the address of Triptych's indexer.
+
+```ts deleverage.ts
+import { createPublicClient, createWalletClient, formatUnits, type Hex, http } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { robinhood } from "viem/chains";
+import { createIndexerClient, createTriptychClient, getDeployment, positionIds } from "@triptych/sdk";
+
+// 1. One client reads the chain, one signs
+const transport = http(process.env.RPC_URL); // unset: the chain's public RPC
+const publicClient = createPublicClient({ chain: robinhood, transport });
+const wallet = createWalletClient({
+  account: privateKeyToAccount(process.env.PRIVATE_KEY as Hex),
+  chain: robinhood,
+  transport,
+});
+const triptych = createTriptychClient({ publicClient, wallet, deployment: getDeployment(robinhood.id, "uniswap-v3")! });
+
+// 2. The wallet's positions on this exchange: the indexer knows their ids
+const indexer = createIndexerClient({ url: process.env.INDEXER_URL! });
+const [id] = await positionIds(indexer, triptych, wallet.account.address);
+if (id === undefined) throw new Error("this wallet has no position here");
+
+// 3. Prepare: down to 2x. Part of the liquidity is removed and repays debt; nothing leaves the wallet
+const lever = await triptych.setLeverage({ id, leverage: 2 });
+const { before, after } = lever.preview;
+console.log("leverage:", before.leverage.toFixed(2), "→", after.leverage.toFixed(2));
+console.log("health:", formatUnits(before.healthWad, 18), "→", formatUnits(after.healthWad, 18));
+console.log("repays:", lever.preview.repay0, lever.preview.repay1); // in each token's units
+
+// 4. Send
+if (lever.warnings.length > 0) throw new Error(lever.warnings.map((w) => w.message).join("; "));
+const receipt = await lever.execute();
+console.log(receipt.status, receipt.transactionHash);
+
+// Or leave entirely: repay every debt and take the rest out
+// await (await triptych.closePosition({ id })).execute();
+```
+
+The same call with a higher `leverage` borrows more and adds it to the position.
+
+## All actions
+
+Each is `await (await triptych.action(args)).execute()`. `id` is the position's id.
+
+| Intent | Arguments | What it does |
+|---|---|---|
+| `supply` | `{ asset, amount }` | Lends a token |
+| `withdraw` | `{ asset, amount }`, or `amount: "all"` | Takes the deposit back, with its interest |
+| `openPosition` | above | Opens a position, leveraged or not |
+| `setLeverage` | `{ id, leverage, borrow? }` | Moves to a target leverage: up borrows, down removes liquidity and repays |
+| `repay` | `{ id, repay: { token, amount } }`, or `repay: "all"` | Repays debt from the wallet |
+| `addMargin` | `{ id, margin: { token, amount } }` | Adds margin from the wallet |
+| `removeMargin` | `{ id, fraction }` | Takes a share of the liquidity out to the wallet |
+| `collectFees`, `compound` | `{ id }` | Pays out earned fees, or adds them to the position |
+| `claimRewards` | `{ id }` | Fables: pays out the position's FABLES rewards |
+| `closePosition` | `{ id }` | Closes the position and repays its debts |
+| `collectLeftoverFees` | `{ id }` | Pays fees still owed from a position a liquidation took |
+| `swap` | `{ tokenIn, tokenOut, amountIn, aggregators }` | Swaps through the best aggregator route |
+| `liquidate` | `{ borrower, id }` | See [Liquidations](/integrate/liquidations) |
+
+- A full repayment takes 0.1% more than the debt, because debt grows every second. The unused part comes back in the same transaction.
+- `setLeverage` and `removeMargin` previews give the ceiling that keeps a 2% buffer (`maxLeverage`, `maxFraction`).
+- `switchDebt(triptych, { account, id, from })` moves a debt into the pair's other token, which changes the position's exposure. It is a function, not a client method.
+
+## Read
+
+```ts
+const [markets, deposits] = await Promise.all([triptych.markets(), triptych.lender(account)]);
+```
+
+The chain can't list an account's positions. The indexer can. It is optional, and nothing that signs depends on it.
+
+```ts
+import { createIndexerClient, positionIds } from "@triptych/sdk";
+
+const indexer = createIndexerClient({ url: INDEXER_URL });
+const ids = await positionIds(indexer, triptych, account);
+const { priced } = await triptych.positionsOrUnpriced(account, ids); // live state, from the chain
+const flows = await indexer.flows(account); // PnL = value now + withdrawnUsd - depositedUsd
+```
+
+## Swaps through aggregators
+
+By default every swap uses the exchange's own pools. Name aggregators to quote them too; each swap then takes whichever pays more.
+
+```ts
+import { createAggregators } from "@triptych/sdk";
+
+const aggregators = createAggregators({ chainId: robinhood.id, publicClient, kyber: { clientId: "my-app" }, velora: true });
+await triptych.openPosition({ ...args, aggregators });
+```
+
+0x and 1inch need an API key, which must stay on a server, and OpenOcean refuses browsers. `@triptych/sdk/proxy` has request handlers for that.
+
+## Bots
+
+A bot uses the SDK like any wallet: a client made with the bot's wallet sends from it. Only the account an intent was prepared for can send it. See [Trading bots](/features/trading-bots).
+
+## Errors
+
+Failures throw a `TriptychError` with a stable `code`, such as `POOL_NOT_FOUND`, `UNPRICED`, `REVERTED` or `INDEXER_UNAVAILABLE`, and JSON-safe `details`. Warnings never throw.
+
+## Lower level: router plans
+
+An intent builds a **plan**: a list of router actions run in order in one transaction, with health checked once at the end. You can build one yourself:
+
+```ts
+await triptych.waitFor(await triptych.approvePermit2(wallet, usdg)); // once per token
+const { plan } = triptych.supplyPlan(usdg, 100_000000n);
+await triptych.execute(wallet, plan);
+```
+
+See [How the contracts work](/contracts/how-they-work#doing-several-things-at-once-the-lock).

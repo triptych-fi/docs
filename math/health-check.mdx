@@ -1,0 +1,143 @@
+---
+title: "The health check"
+description: "The exact rule that decides whether a position may borrow, withdraw or be liquidated."
+---
+
+One check governs every position. It runs when a position borrows, when liquidity is removed from it, and when someone tries to liquidate it.
+
+## Inputs
+
+| Symbol | Meaning |
+|---|---|
+| $L$ | The position's liquidity. |
+| $[p_a, p_b]$ | Its price range. |
+| $X, Y$ | The pool's two tokens. |
+| $p_X, p_Y$ | Their oracle prices in dollars. |
+| $d_j$ | The position's debts, each in a token $Z_j$. There are at most two. |
+| $\sigma_T$ | The stress factor of token $T$. Always above 1. |
+| $\pi$ | The liquidation penalty that applies to the position, for example 1.08. |
+
+## The four cases
+
+Each of the pool's two tokens is moved down or up by its stress factor, giving four cases $c$:
+
+$$
+p_X^{c} \in \left\{ \frac{p_X}{\sigma_X},\; p_X \sigma_X \right\}
+\qquad
+p_Y^{c} \in \left\{ \frac{p_Y}{\sigma_Y},\; p_Y \sigma_Y \right\}
+$$
+
+## Collateral in each case
+
+The position is repriced as if the pool traded at the stressed prices. Let $(x_c, y_c)$ be the tokens that liquidity $L$ holds in the range when the pool's price is $p_X^{c} / p_Y^{c}$. Then:
+
+$$
+\text{collateral}_c = x_c \, p_X^{c} + y_c \, p_Y^{c}
+$$
+
+The holdings and the prices come from the same case. A position's holdings at some price are worth the least when valued at that same price, so valuing stressed holdings at today's prices would overstate the collateral.
+
+## Debt in each case
+
+$$
+\text{debt}_c = \sum_j d_j \cdot q_j^{c}
+\qquad
+q_j^{c} =
+\begin{cases}
+p_X^{c} & \text{if } Z_j = X \\
+p_Y^{c} & \text{if } Z_j = Y \\
+p_{Z_j} \, \sigma_{Z_j} & \text{otherwise}
+\end{cases}
+$$
+
+Debt in one of the pool's tokens moves with that token, so it partly cancels against the collateral. Debt in any other token is always stressed upward, because nothing in the position offsets it. A position can owe a token from outside its pool only if that token is marked as borrowable by any position (ETH and USDG today).
+
+## The rule
+
+$$
+\text{surplus}_c = \text{collateral}_c - \text{debt}_c \cdot \pi
+$$
+
+| | Condition |
+|---|---|
+| The position may borrow, or have liquidity removed | $\min_c \text{surplus}_c \ge 0$ after the change |
+| The position can be liquidated | $\min_c \text{surplus}_c \lt 0$ |
+
+The test is the same in both directions. Borrowing has no separate, stricter limit: a position can borrow up to the point where it would become liquidatable.
+
+The health shown in the app is the same test as a ratio:
+
+$$
+\text{health} = \min_c \frac{\text{collateral}_c}{\text{debt}_c \cdot \pi}
+$$
+
+## Why four cases are enough
+
+A liquidity position's dollar value is a concave function of the two prices: at any prices, it is worth the least of all the holdings its range can take, and a minimum of linear functions is concave. Debt is linear in the prices. So collateral less debt is concave, and a concave function over a box of prices reaches its minimum at a corner. Checking the four corners checks every price in between.
+
+Both steps are machine-checked. A proof in Lean shows that a range position's value is concave in prices, and that a position passing the check at the four corners covers its debt times the penalty at every price pair inside the box.
+
+## Worked example
+
+The long 3x position from [Leverage and exposure](/trade/leverage-and-exposure#five-position-types): 3,000 of liquidity between 2,700 and 3,300 with ETH at 3,000, owing 2,000 USDG. It uses the live settings: $\sigma_{ETH} = 1.04$, $\sigma_{USDG} = 1.02$ and $\pi = 1.08$.
+
+<Frame>
+  <img src="/images/stress-test.svg" alt="The four stress cases for the long example" />
+</Frame>
+
+| Case | Collateral | Debt | Collateral / (debt × 1.08) |
+|---|---|---|---|
+| ETH down, USDG down | 2,911 | 1,961 | 1.37 |
+| ETH down, USDG up | 2,950 | 2,040 | **1.34** |
+| ETH up, USDG down | 2,999 | 1,961 | 1.42 |
+| ETH up, USDG up | 3,086 | 2,040 | 1.40 |
+
+Health is 1.34, set by the case where ETH falls and USDG rises. The debt is in USDG, so it is largest when USDG is stressed upward. In every case the pool's price stays inside the range, so the position holds both tokens.
+
+## Maximum leverage
+
+The check also sets the most a position can borrow. Scale the position to a size of 1, and let $C_c$ be its collateral in case $c$ and $q_c$ the stressed value of one unit of its debt, in the split being borrowed. The largest debt that still passes is:
+
+$$
+D^{*} = \min_c \frac{C_c}{q_c \cdot \pi}
+$$
+
+and since leverage is size over margin:
+
+$$
+\text{maximum leverage} = \frac{1}{1 - D^{*}}
+$$
+
+<Frame>
+  <img src="/images/max-leverage.svg" alt="Maximum leverage against range width" />
+</Frame>
+
+For ETH / USDG at the live settings, with a range centred on the price:
+
+| Range | Long (borrow USDG) | Balanced | Short (borrow ETH) |
+|---|---|---|---|
+| ±1% | 8.0x | 10.1x | 8.0x |
+| ±5% | 8.6x | 11.1x | 8.6x |
+| ±10% | 9.2x | 12.1x | 9.2x |
+| ±25% | 9.6x | 12.8x | 9.6x |
+| ±50% | 9.7x | 13.1x | 9.7x |
+| ±100% | 9.8x | 13.3x | 9.8x |
+| Full range | 9.9x | 13.4x | 9.9x |
+
+At the maximum, health is 1.00 and the position can be liquidated on the next price move or the next second of interest. SPY and GLD have the same stress factor as ETH, so their pairs with USDG have the same limits. Other stocks have a higher stress factor and lower limits. The opening fee (0.10%) lowers these slightly, because it adds to the debt.
+
+## Settings
+
+Read from the risk config on 2026-12-06. A token's settings are the same on every exchange.
+
+| Token | Stress factor | Penalty |
+|---|---|---|
+| ETH | 1.04 | 1.08 |
+| USDG | 1.02 | 1.08 |
+| SPY, GLD | 1.04 | 1.08 |
+| Other tokenized stocks | 1.10 | 1.08 |
+
+- A position's $\pi$ is the highest penalty among its pool's two tokens and any token it owes from outside the pool.
+- A token's $\sigma$ is sized to cover how far its price can move before a liquidation lands, plus the oracle's update threshold.
+- When a token is first listed, its stress factor can be set up to 3 and its penalty between 1.02 and 1.25. After that both can only go down, so a change can never make a healthy position liquidatable or raise what a liquidation costs.
+- Every step rounds against the position: collateral down, debt and the penalty up.

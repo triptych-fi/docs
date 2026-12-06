@@ -1,0 +1,78 @@
+---
+title: "What is Triptych"
+description: "Permissionless lending for Uniswap v4 pools, hooks, and liquidity positions."
+---
+
+<img
+  src="/images/hero-triptych.svg"
+  alt="Triptych"
+  className="w-full rounded-2xl mb-6"
+/>
+
+Triptych is an advanced lending protocol for liquidity providers, **Uniswap v4 hooks**, and applications built on top of Uniswap v4. You deposit into a pool and borrow against that liquidity position. The borrowed tokens go into the same position, scaling your liquidity and your share of trading fees. Lenders supply the borrowed tokens and earn interest.
+
+Live on Robinhood Chain (built on Arbitrum) across Uniswap v4, Uniswap v3, and Fables, in pairs of ETH, USDG, and 24/7 tokenized stocks.
+
+<Frame caption="The Trade page: a pool's chart with your range, its latest swaps, and the order panel. Rates shown are a snapshot, not a forecast.">
+  <img src="/images/app-trade.webp" alt="Triptych's Trade page" />
+</Frame>
+
+<Columns cols={2}>
+  <Card title="Trade" icon="chart-candlestick" href="/trade/how-it-works">
+    Open a leveraged liquidity position.
+  </Card>
+  <Card title="Lend" icon="landmark" href="/lend/supplying">
+    Supply tokens and earn interest from borrowers.
+  </Card>
+  <Card title="24/7 stocks" icon="building-2" href="/stocks/stock-tokens">
+    Provide liquidity and trade supported tokenized stocks around the clock.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/get-started/quickstart">
+    Connect a wallet and open your first position.
+  </Card>
+</Columns>
+
+## Built for Uniswap v4 and hooks
+
+Building and testing a Uniswap v4 hook, or an application on top of v4, requires real pool liquidity to see how it behaves under live swaps. Putting up all of that capital upfront is a bottleneck.
+
+Triptych is permissionless: anyone building a Uniswap v4 hook can open a position and borrow against it to scale liquidity and test the hook with less upfront capital. Applications built on top of Uniswap v4, such as [Fables](https://www.fables.fi) (which runs dynamic-fee hooks and staking rewards on v4), can plug into Triptych's lending markets so their LPs can borrow against positions while keeping hook-level mechanics intact.
+
+## Positions as ERC-6909
+
+All positions in Triptych are built on [ERC-6909](https://eips.ethereum.org/EIPS/eip-6909) inside a singleton Position Manager contract, where a user's token balance for a position id directly represents their units of pool liquidity. Lending supply shares follow the same ERC-6909 singleton model in the Market Manager.
+
+Representing liquidity directly as ERC-6909 balances removes per-position contract deployments, keeps multi-step opens and closes gas-efficient, and lets liquidations seize collateral by transferring liquidity units without touching the underlying exchange pool. See [Singletons, with ERC-6909](/contracts/architecture#singletons-with-erc-6909).
+
+## 24/7 tokenized stocks
+
+Supported tokenized stocks and funds (such as NVDA, SPY, and GLD paired with USDG or ETH) trade on chain 24/7. You can provide liquidity in any supported stock around the clock and earn swap fees even while traditional markets are closed. Borrow against stock LP positions during market hours, and add margin, repay, close, or open 1x positions at any time. See [Stock tokens](/stocks/stock-tokens).
+
+## Built for agents
+
+Both the platform and the [SDK](/integrate/overview) are built for autonomous agents. In **Settings**, under **Agents**, you create an agent key on your [smart account](/features/smart-account) and give it to any script or AI agent, which trades through `@triptych/sdk/session`. Or run a bot on a wallet of its own. See [Trading bots](/features/trading-bots).
+
+## Design principles
+
+- **Minimal governance, decentralized by design.** The contracts are immutable with no proxies or upgrades. Interest rates are algorithmic with no admin control, no admin function can move user funds or make a healthy position liquidatable, and every remaining parameter is bounded in code behind a timelock. See [What the admin can and can't do](/security/admin-powers).
+- **Collateral stays productive.** The liquidity position backs its own debt and keeps earning swap fees or hook rewards.
+- **Custom price exposure.** Borrowing one token, the other, or a split lets you go long, short, or neutral while providing liquidity. See [Leverage and exposure](/trade/leverage-and-exposure).
+- **Isolated risk by exchange.** Uniswap v4, Uniswap v3, and Fables share the Core lending pool. New exchanges start in isolated sets so a bug in a new adapter cannot reach Core lenders.
+- **Oracle-priced health.** Health checks and liquidations use Chainlink feeds rather than pool spot prices. See [Prices](/security/prices).
+
+<Warning>
+  Leverage multiplies losses as well as fees. A position can be liquidated, and you can lose all of your deposit. Read [Risks](/security/risks) before you start.
+</Warning>
+
+## Built on
+
+| | |
+|---|---|
+| Chain | Robinhood Chain, built on Arbitrum |
+| Exchanges | Uniswap v4, Uniswap v3, Fables |
+| Token standard | ERC-6909 (positions as liquidity balances, lending shares) |
+| Prices | Chainlink |
+| Swaps | KyberSwap, 0x, 1inch, Velora, OpenOcean |
+| Smart accounts | ZeroDev |
+
+See [Integrations](/integrations/overview) and [Architecture](/contracts/architecture).

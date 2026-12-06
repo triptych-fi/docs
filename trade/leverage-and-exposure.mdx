@@ -1,0 +1,108 @@
+---
+title: "Leverage and exposure"
+description: "What you borrow decides whether the position gains or loses when the price moves."
+---
+
+Leverage increases the fees you earn. **Which token you borrow** decides how the position's value moves with the price.
+
+## Debt works against holdings
+
+An ETH / USDG position holds some ETH and some USDG. Its debt is in ETH, in USDG, or in both.
+
+- **Debt in USDG** is a fixed dollar amount. The more USDG you borrow, the more ETH the position holds for the same margin, so you are **long** ETH.
+- **Debt in ETH** shrinks when ETH falls and grows when it rises, so it cancels ETH the position holds. Borrow as much ETH as the position holds and price moves roughly cancel. Borrow more and you are **short** ETH.
+
+**ETH exposure** in the app is the ETH held less the ETH owed, valued at the current price, over your margin. 2.0 behaves like holding twice your margin in ETH, zero is neutral, and a negative number is short. It is a snapshot: the ETH held changes as the price moves through the range.
+
+## Five position types
+
+The same position five times, with only the debt changed:
+
+| | |
+|---|---|
+| Pool | ETH / USDG, with ETH at 3,000 |
+| Range | 2,700 to 3,300 |
+| Margin | 1,000 |
+| Leverage | 3x: 3,000 of liquidity (0.4756 ETH and 1,573 USDG) and 2,000 of debt |
+
+Each chart shows what closing would leave you with at every ETH price, before fees and interest. Green is above your margin, red is below. The dashed lines are liquidation prices.
+
+<Tabs>
+  <Tab title="Long">
+    Select **Long ETH**: borrow only USDG. All the ETH in the position is yours to gain or lose on. It gains up to the top of the range, where it has sold all its ETH, and loses faster on the way down.
+
+    <Frame>
+      <img src="/images/payoff-long.svg" alt="Payoff of a long 3x position" />
+    </Frame>
+  </Tab>
+  <Tab title="Balanced">
+    Select **Balanced**, the default: borrow both tokens in the proportion the position holds them. Nothing needs swapping at the open, and you take about the price risk of 1,000 of liquidity while earning the fees of 3,000.
+
+    <Frame>
+      <img src="/images/payoff-balanced.svg" alt="Payoff of a balanced 3x position" />
+    </Frame>
+  </Tab>
+  <Tab title="Hedged">
+    Turn on **Manual** and drag the split between balanced and neutral: most of the price risk removed, with a small long lean.
+
+    <Frame>
+      <img src="/images/payoff-hedged.svg" alt="Payoff of a hedged 3x position" />
+    </Frame>
+  </Tab>
+  <Tab title="Neutral">
+    Turn on **Manual** and select **Neutral**: borrow exactly as much ETH as the position holds. A small move either way changes almost nothing, but the position loses in **both** directions further out. It is a bet that fees will be worth more than that loss.
+
+    <Frame>
+      <img src="/images/payoff-neutral.svg" alt="Payoff of a neutral 3x position" />
+    </Frame>
+  </Tab>
+  <Tab title="Short">
+    Select **Short ETH**: borrow only ETH. The position owes more ETH than it holds, so it gains when ETH falls, until the price leaves the bottom of the range. It earns fees with a downward lean; it is not the same as shorting ETH outright. Some ranges hold too much of one token to be made short, and the app says so.
+
+    <Frame>
+      <img src="/images/payoff-short.svg" alt="Payoff of a short 3x position" />
+    </Frame>
+  </Tab>
+</Tabs>
+
+| | Long | Balanced | Hedged | Neutral | Short |
+|---|---|---|---|---|---|
+| Debt in ETH | 0 | 0.3171 | 0.3963 | 0.4756 | 0.6667 |
+| Debt in USDG | 2,000 | 1,049 | 811 | 573 | 0 |
+| ETH exposure | +1.43x | +0.48x | +0.24x | 0.00x | -0.57x |
+| Returned at 2,400 | 468 | 658 | 706 | 753 | 868 |
+| Returned at 2,700 | 777 | 872 | 895 | 919 | 977 |
+| Returned at 3,300 | 1,070 | 975 | 951 | 927 | 870 |
+| Returned at 3,600 | 1,070 | 879 | 832 | 784 | 670 |
+| Health at entry | 1.34 | 1.38 | 1.37 | 1.36 | 1.34 |
+| Lower liquidation price | 2,228 | 1,752 | 1,548 | 1,276 | none |
+| Upper liquidation price | none | 5,332 | 4,831 | 4,498 | 4,019 |
+
+No column is best everywhere. Health and liquidation prices use the risk settings live at the time of writing and leave out the opening fee. The order panel shows the exact figures for your position.
+
+## Neutral is only neutral at one price
+
+A position's holdings change as the price moves, but its debt doesn't. A position that opens neutral becomes short as the price rises and long as it falls, so the drift works against you both ways. This is impermanent loss, and leverage multiplies it along with the fees. A neutral position does best when the price moves around without going far.
+
+To bring a position back to neutral, move part of its debt into the other token with **Switch debt** (under **Repay**), or close and reopen it. Both cost swap fees and slippage.
+
+## Maximum leverage
+
+Maximum leverage isn't a fixed number. It is the point where the position would still just cover its debt after a sharp move. For ETH / USDG, with the risk settings live at the time of writing and no opening fee:
+
+| Range | Long | Balanced | Short |
+|---|---|---|---|
+| ±1% | 8.0x | 10.1x | 8.0x |
+| ±10% | 9.2x | 12.1x | 9.2x |
+| ±50% | 9.7x | 13.1x | 9.7x |
+| Full range | 9.9x | 13.4x | 9.9x |
+
+A wider range allows more, a balanced debt allows the most, and a more volatile token allows less. The formula is on [The health check](/math/health-check#maximum-leverage).
+
+<Warning>
+  These maximums are where health is exactly 1.00. The app offers a little less, but a position opened near the top can still be liquidated after a small move. Leave room for the price to move.
+</Warning>
+
+## Borrowing other tokens
+
+A position can owe up to two tokens. Each must be one of the pool's two tokens, or a token the protocol marks as liquid. Debt in a token outside the pool isn't offset by anything the position holds, so it allows less leverage.

@@ -1,0 +1,31 @@
+---
+title: "Lender risks"
+description: "What can go wrong for a lender, and how Triptych limits it."
+---
+
+## Bad debt
+
+A lender's main risk is a borrower's position ending up worth less than its debt. This can happen when a price moves faster than liquidators can act.
+
+The position is liquidated as far as it goes, and the debt left with nothing backing it is written off. The loss is shared among that market's lenders, in proportion to what each has supplied. Protocol reserves in that market share it on the same terms. There is no insurance fund in front of lenders. See [Liquidations](/math/liquidations#bad-debt).
+
+## What limits it
+
+- **The stress test.** A position can only borrow what it could still cover after a sharp move in both of its tokens. See [Health and liquidation](/trade/health-and-liquidation).
+- **The liquidation penalty.** It pays liquidators to act before a position goes under.
+- **A smaller penalty before any loss.** When the collateral can't pay the full penalty, the penalty shrinks so a liquidator still repays the whole debt. Debt is written off only when collateral is worth less than 1.02 times the debt. See [Liquidations](/math/liquidations#the-penalty-shrinks-when-collateral-is-short).
+- **Oracle prices.** Moving a pool's price doesn't make a bad position look good.
+
+## Who shares the risk
+
+A pool's lenders share the risk of every exchange it lends to. In the Core pool, bad debt, a bug or an exploit on Uniswap v3, Uniswap v4 or Fables can cost all of Core's lenders. There is no separate limit on what one exchange's positions can borrow.
+
+An exchange joins Core only through the protocol's admin, a timelock, and is never removed. A new exchange starts in an isolated pool, where a loss reaches only that pool's lenders.
+
+## Other risks
+
+- **Waiting to withdraw.** You can only withdraw tokens that aren't lent out. At very high utilization rates rise steeply, which normally frees tokens within hours or days, but no time is guaranteed.
+- **Stock tokens.** A stock can reopen far from its last close, and positions can't be liquidated for that move until it does. Its issuer can also pause the token, which stops withdrawals from its market until lifted. See [Stock tokens](/stocks/stock-tokens).
+- **Contracts and oracles.** A bug, or a wrong price, could cause losses that none of the above prevents. See [Risks](/security/risks).
+
+Before supplying, look at which tokens are accepted as collateral (a position on any of them can borrow USDG or ETH), at utilization, and at the rate's history more than today's figure.

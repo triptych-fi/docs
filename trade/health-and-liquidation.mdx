@@ -1,0 +1,59 @@
+---
+title: "Health and liquidation"
+description: "How Triptych decides a position is safe, and what happens when it isn't."
+---
+
+## Health
+
+Every position with debt has a **health** figure. At 1.00 or above it is safe. Below 1.00 anyone can liquidate it. A position with no debt can't be liquidated.
+
+Health is not collateral over debt at today's price. It asks whether the position would still cover its debt, plus the liquidation penalty, after a sharp move: each of the pool's two tokens is moved up and down by its own stress factor, and health is the worst of the four outcomes. See [The health check](/math/health-check).
+
+So two positions with the same leverage can have different health:
+
+- A **narrow range** loses value faster than a wide one, so it scores lower.
+- **Debt in the pool's own tokens** moves with the collateral and partly offsets it. Debt in another token doesn't.
+- A **more volatile token** has a larger stress factor.
+
+Health uses the oracle's price, never the pool's. See [Prices](/security/prices), and [Stock tokens](/stocks/stock-tokens) for nights and weekends.
+
+## Liquidation prices
+
+The app turns health into prices: the levels at which it would reach 1.00. There is often one below the current price and one above, because a leveraged liquidity position can lose in both directions. Interest adds to the debt, so they move toward the current price over time.
+
+<Frame>
+  <img src="/images/liquidation.svg" alt="A falling price takes health below 1.00" />
+</Frame>
+
+## What a liquidation does
+
+A liquidator repays some or all of the debt, any amount they choose. In return they receive liquidity from the position worth what they repaid plus a **penalty**.
+
+The penalty is 8% for every listed token today. It is set per token, can only be lowered, and a pair uses the higher of its two tokens' penalties. The liquidator pays the protocol 10% of what it gains; that doesn't change what you lose.
+
+## What you keep
+
+A liquidation doesn't take the whole position. It takes enough to repay the debt, plus the penalty. The rest stays yours. Fees not yet collected are split the same way: the liquidity taken carries its share to the liquidator.
+
+**Example.** The long 3x position from [Leverage and exposure](/trade/leverage-and-exposure#five-position-types): 1,000 of margin, 2,000 USDG borrowed. ETH falls to its liquidation price of 2,228 and a liquidator repays the whole debt.
+
+| | USDG |
+|---|---|
+| Position's value at 2,228 | 2,291 |
+| Debt repaid | 2,000 |
+| Penalty, 8% of the debt | 160 |
+| **Left to you** | **131** |
+
+The price fall had already taken your margin from 1,000 to 291. The liquidation itself cost 160.
+
+You keep less if the price keeps moving before anyone liquidates. If only part of the debt is repaid, you pay the penalty on that part and keep the position, which can be liquidated again. If the position is worth less than its debt plus the penalty, the penalty shrinks to what is there, down to 2%. Below 1.02 times the debt, the liquidator takes everything and nothing is left.
+
+## Stay clear of it
+
+- Use less leverage, or a wider range.
+- Borrow the pool's own tokens.
+- [Add margin or repay debt](/trade/manage-a-position) when health drops. Both raise it at once.
+
+<Warning>
+  Triptych does not warn you before a liquidation and has no grace period. If health goes below 1.00, even briefly, the position can be liquidated in the next block.
+</Warning>

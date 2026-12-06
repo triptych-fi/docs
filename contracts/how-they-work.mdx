@@ -1,0 +1,82 @@
+---
+title: "How the contracts work"
+description: "What happens on chain when you lend, open a position, borrow and get liquidated."
+---
+
+This page follows each action through the contracts. For the formulas, see [The health check](/math/health-check).
+
+## Lending
+
+A lender deals only with the **market manager**.
+
+<Frame>
+  <img src="/images/flow-lend.svg" alt="Lending, step by step" />
+</Frame>
+
+Supply shares are transferable tokens. Their value rises as interest is paid. Redeeming them is limited only by how much of the market isn't lent out.
+
+## Opening a position
+
+<Frame>
+  <img src="/images/flow-open.svg" alt="Opening a position, step by step" />
+</Frame>
+
+You open through one of the set's adapters. The **position manager** gives the position an id and records how many **units** of it you hold. One unit is one unit of liquidity in the pool. The **adapter** holds the liquidity itself.
+
+Both of the pool's tokens must be accepted as collateral. Units can't be transferred. They change hands only when a position is liquidated or its bad debt is written off.
+
+## Borrowing
+
+You ask the position manager to borrow, and it asks the market manager.
+
+<Frame>
+  <img src="/images/flow-borrow.svg" alt="Borrowing, step by step" />
+</Frame>
+
+- The market manager lends **only** when its own position manager asks. Nobody else can call it.
+- Debt belongs to a position, not to a wallet. A position can owe at most two tokens, each one of its pool's two tokens or a token marked as borrowable by any position (ETH and USDG today).
+- Each borrow pays an opening fee, added to the debt: 0.10% today, never above 0.2%.
+- The health check runs after every action that could make a position less safe: borrowing and removing liquidity.
+
+## Doing several things at once: the lock
+
+A leveraged open is several steps: borrow, swap, add liquidity. A health check after each one would fail, because the position isn't complete until the last step.
+
+So the position manager has a **lock**. A contract calls `unlock()`, and the position manager calls it back. Inside, any number of actions run in any order, and the checks wait until the end.
+
+<Frame>
+  <img src="/images/flow-lock.svg" alt="The lock, step by step" />
+</Frame>
+
+A transaction either fully succeeds or leaves nothing behind.
+
+## Closing
+
+Redeeming units is the reverse of opening: the position manager burns them, the adapter removes that liquidity from the pool, and the tokens are sent out. If debt remains, the health check must still pass afterwards, so a close usually repays first, inside one lock.
+
+Redeeming **all** of your units also pays out the fees and rewards the position has earned.
+
+## Fees and rewards
+
+The adapter tracks swap fees per holder. They can be collected at any time, or added to the position (compounding).
+
+A position opened through the Fables adapter is staked: it earns FABLES rewards instead of swap fees. To earn a Fables pool's swap fees, open it through the Uniswap v4 adapter.
+
+## Liquidation
+
+When a position's health is below 1.00, anyone can liquidate it. There is no privileged liquidator.
+
+<Frame>
+  <img src="/images/flow-liquidate.svg" alt="A liquidation, step by step" />
+</Frame>
+
+- **Seize first, pay before the end.** The liquidator receives the units before paying, so they can redeem them and use the proceeds to pay. No starting capital is needed. If payment hasn't arrived when the lock ends, everything is undone.
+- **Any amount.** A liquidator can repay any part of a debt, up to all of it. Once a lock has liquidated a position, it can also repay the position's other debt, even if the first liquidation made it healthy.
+- **A share for the protocol.** The liquidator pays a fee on top of what they repay: 10% today, never above 20%, of what they gain (the value seized minus the amount repaid). It never changes what the borrower loses, and nothing is charged when the liquidation leaves bad debt.
+- **Bad debt.** If the last unit is taken and debt remains, the rest is written off and shared by that market's lenders. See [Liquidations](/math/liquidations).
+
+## Interest and permissions
+
+Nothing runs in the background. Each time a market is touched, the market manager first adds the interest owed since the last time. See [Interest rates](/lend/interest-rates).
+
+An action on a position must come from its holder, or from a contract the holder has approved as an **operator**. Approving the router lets it act for you, and it only acts for whoever is calling it.

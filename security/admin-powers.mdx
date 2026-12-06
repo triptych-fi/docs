@@ -1,0 +1,182 @@
+---
+title: "What the admin can and can't do"
+description: "Triptych is built around minimal governance: the admin has few powers, each with a fixed limit."
+---
+
+Triptych is built around **minimal governance**. The rules are written into the contracts, and the admin has as few powers as the protocol can run on. No admin function can take, freeze or redirect users' funds.
+
+- Contracts are **immutable**. There are no proxies and no upgrades.
+- Settings that decide whether you get liquidated can **only move in your favour**.
+- Everything else that can change has a **hard limit written into the contract**.
+- The admin is a **timelock** contract, not a wallet.
+
+## What the admin can't do
+
+<AccordionGroup>
+  <Accordion title="Move, freeze or seize your funds" icon="hand-coins">
+    No contract has an admin function that can transfer a user's tokens or liquidity, block a withdrawal, or take a position.
+  </Accordion>
+  <Accordion title="Upgrade a contract" icon="file-code">
+    There is no upgrade mechanism. The code at each address will always be the code there.
+  </Accordion>
+  <Accordion title="Replace or remove an adapter, the oracle or a lending contract" icon="unplug">
+    A set's market manager and position manager store each other's addresses permanently, and the oracle and risk config are fixed when the factory is deployed. An adapter, once added, can't be removed or swapped for another.
+  </Accordion>
+  <Accordion title="Set or influence interest rates" icon="percent">
+    Rates come from a formula with constants written into the contract. No rate setting exists. See [Interest rates](/lend/interest-rates).
+  </Accordion>
+  <Accordion title="Make your position liquidatable" icon="heart-crack">
+    A token's stress factor and its liquidation penalty can only be lowered once set. No change to either can turn a healthy position into a liquidatable one, or make a liquidation cost you more.
+  </Accordion>
+  <Accordion title="Stop you from leaving" icon="door-open">
+    Pausing can never block repaying, withdrawing, closing a position or liquidating. Only new activity can be paused.
+  </Accordion>
+  <Accordion title="Add an exchange to an isolated set" icon="split">
+    An isolated set takes one adapter, for good. Its lenders are exposed to that exchange and nothing else.
+  </Accordion>
+</AccordionGroup>
+
+## What the admin can do
+
+Every power that remains, with its limit:
+
+<div className="power-list">
+  <div className="power">
+    <Icon icon="list-plus" />
+    <div>
+      <div className="power-title">List a token</div>
+      <div className="power-limit">Its price feed, stress factor and penalty are set at listing. The stress factor is at most 3 and the penalty between 1.02 and 1.25. After that both only go down. A listing applies on every exchange.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="radio-tower" />
+    <div>
+      <div className="power-title">Replace a token's price feed</div>
+      <div className="power-limit">While the old feed is live, the new feed's price must be within 1% of it. Once the old feed has stopped updating, there is no price to compare with, and the new feed is trusted as at a listing.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="trending-down" />
+    <div>
+      <div className="power-title">Lower a token's stress factor or penalty</div>
+      <div className="power-limit">Down only.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="circle-off" />
+    <div>
+      <div className="power-title">Stop accepting a token as collateral</div>
+      <div className="power-limit">No new positions or borrows with it. Existing positions keep working and can always be closed.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="arrow-left-right" />
+    <div>
+      <div className="power-title">Mark a token as borrowable by any position</div>
+      <div className="power-limit">Can be turned on, never off. Not for tokens whose price can be paused, such as stocks.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="layers" />
+    <div>
+      <div className="power-title">Create a set, and add an exchange to it</div>
+      <div className="power-limit">An exchange can never be removed. An isolated set takes one. The Core set takes more, and its lenders back every exchange in it.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="book-plus" />
+    <div>
+      <div className="power-title">Add a Fables pool hook to the Fables adapter</div>
+      <div className="power-limit">Can be added, never removed.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="receipt" />
+    <div>
+      <div className="power-title">Set an exchange's opening fee</div>
+      <div className="power-limit">Never above 0.2%. Charged once on each new borrow. 0.10% today.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="gavel" />
+    <div>
+      <div className="power-title">Set an exchange's liquidation fee</div>
+      <div className="power-limit">Never above 20% of a liquidator's gain. Paid by the liquidator, never by the borrower. 10% today.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="coins" />
+    <div>
+      <div className="power-title">Set an exchange's cut of the fees and rewards positions earn</div>
+      <div className="power-limit">Never above 5%. Zero today.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="piggy-bank" />
+    <div>
+      <div className="power-title">Set a market's reserve factor</div>
+      <div className="power-limit">Never above 50%. Applies to interest from then on. New markets start at 20%.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="send" />
+    <div>
+      <div className="power-title">Change where protocol revenue is sent</div>
+      <div className="power-limit">Future revenue only. Never users' funds.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="circle-pause" />
+    <div>
+      <div className="power-title">Pause supplying, borrowing or opening</div>
+      <div className="power-limit">Only these three. See below.</div>
+    </div>
+  </div>
+  <div className="power">
+    <Icon icon="user-cog" />
+    <div>
+      <div className="power-title">Change the guardian</div>
+      <div className="power-limit">The guardian can only pause.</div>
+    </div>
+  </div>
+</div>
+
+Anyone can create a lending market in a set for a token that has a price feed. That needs no admin.
+
+## Pausing
+
+A second role, the **guardian**, exists for emergencies. It can pause three actions: supplying (per set), and borrowing and opening positions (per exchange). It can do nothing else.
+
+Paused or not, you can always repay, withdraw what you supplied (up to the market's available cash), remove liquidity, close a position, and collect fees and rewards. Liquidations also keep working.
+
+## The timelock
+
+No person or wallet holds the admin role directly. Whoever controls the timelock can only act through it.
+
+<Frame>
+  <img src="/images/timelock.svg" alt="Schedule, wait, execute" />
+</Frame>
+
+- **Schedule, wait, execute.** A change is scheduled on chain, where anyone can see what it will do, and carried out only after the delay. That gives you time to close positions or withdraw first.
+- **Changing the delay goes through the timelock too**, so it waits for the current delay.
+- **A scheduled change can be cancelled** before it is carried out.
+
+Pausing is the one action that doesn't wait, which is why the guardian's power is limited to those three actions.
+
+<Note>
+  The delay is currently zero, while Triptych is in its early phase. Until it is raised, admin changes take effect immediately. One team key schedules and executes them, and the same key is the guardian. Changes still pass through the timelock and are still bound by every limit on this page.
+</Note>
+
+## The powers that matter most
+
+Three powers can put lenders' funds at risk, because each decides what lenders back:
+
+- **Listing a token.** A badly chosen token, or one with an unreliable price feed, is a risk to the lenders of every set its positions borrow from.
+- **Replacing a feed.** A new feed sets the token's price from then on. The 1% check catches mistakes, not an admin set on harm.
+- **Adding an exchange to the Core set.** An adapter that misreports what its positions hold could let them borrow more than they are worth, from every Core lender. That is why a new exchange starts in a set of its own.
+
+Each of these is public on chain before it takes effect, once the delay is above zero. It remains a matter of judgement: check which tokens and exchanges a set serves before lending there.
+
+## If something needs fixing
+
+A bug can't be patched, because nothing can be upgraded. The only path is new contracts, which users move to by choice. This cost is accepted on purpose: what stops the team fixing a bug in place also stops anyone from changing the rules under you.

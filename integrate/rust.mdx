@@ -1,0 +1,96 @@
+---
+title: "Rust SDK"
+description: "The contracts' math in Rust: health, liquidation prices, max leverage, interest."
+---
+
+The Rust SDK is three crates of pure functions. They do no I/O: you read the state from the chain and pass it in.
+
+| Crate | What it holds |
+|---|---|
+| `triptych-sdk-core` | The contracts' math: health, liquidation prices, max borrow and leverage, interest, liquidations |
+| `triptych-sdk-flows` | The numbers behind a transaction: how much to swap, borrow, repay and redeem, and each step's minimum |
+| `triptych-sdk-metrics` | What an app shows: a position's value and profit, rates, yields, totals |
+
+```toml
+[dependencies]
+triptych-sdk-core = "0.1" # Rust 1.88 or later; features: serde, wasm
+```
+
+<Note>
+  The crates are not on crates.io yet. They will be open-sourced soon, under these names.
+</Note>
+
+Every function in `triptych-sdk-core` returns exactly what the contract returns, and an `Error` exactly where the contract reverts. About 20,000 inputs are run through the Solidity code, and the crate must reproduce every output. So a result computed here is the result the chain will give.
+
+## Check a position's health
+
+```rust
+use alloy_primitives::{U256, uint};
+use triptych_sdk_core::{Asset, CollateralInput, TokenInput, health, uniswap};
+
+fn main() -> Result<(), triptych_sdk_core::Error> {
+    // Price, decimals and stress factor of each token, as read from the chain
+    let eth = TokenInput {
+        price_wad: uint!(3000_000000000000000000_U256),
+        decimals: 18,
+        sigma_wad: uint!(1150000000000000000_U256),
+    };
+    let usdg = TokenInput {
+        price_wad: uint!(1000000000000000000_U256),
+        decimals: 6,
+        sigma_wad: uint!(1020000000000000000_U256),
+    };
+
+    // The position: its range and its liquidity
+    let collateral = CollateralInput {
+        sqrt_pa_x96: uniswap::MIN_SQRT_PRICE,
+        sqrt_pb_x96: uniswap::MAX_SQRT_PRICE,
+        liquidity: 100_000_000_000_000,
+        token0: eth,
+        token1: usdg,
+    };
+
+    // It owes 100 USDG
+    let debt = collateral.debt(&Asset::Token1, U256::from(100_000_000_u64))?;
+
+    // The pair pays the higher of its two tokens' penalties
+    let penalty = health::position_penalty(
+        uint!(1080000000000000000_U256),
+        uint!(1080000000000000000_U256),
+        &[],
+    );
+
+    let result = health::evaluate(&collateral, &[debt], penalty)?;
+    assert!(result.passes());
+    Ok(())
+}
+```
+
+Prices, stress factors and penalties are 18-decimal fixed point ("wad"): `1.15` is `1150000000000000000`.
+
+## What else the core computes
+
+| Function | Returns |
+|---|---|
+| `lens::liquidation_prices` | The prices at which a position reaches health 1.00 |
+| `lens::max_borrow` | The most a position can still borrow |
+| `lens::max_leverage` | The highest leverage a pair and range allow |
+| `lens::preview_open` | Size, debt and health of a position before opening it |
+| `Market::borrow_rate`, `Market::supply_rate` | A market's current rates, per second |
+| `Market::accrue` | A market after interest up to a given time |
+| `liquidation::liquidate` | What a liquidation repays, seizes and pays the protocol |
+
+For the formulas, see [The health check](/math/health-check).
+
+## From JavaScript
+
+The three crates, compiled to WebAssembly, are `@triptych/sdk-core`. `@triptych/sdk` loads it for you.
+
+```ts
+import init, { maxLeverage } from "@triptych/sdk-core";
+
+await init(); // once: loads the .wasm
+const leverage = maxLeverage({ collateral, borrow: "pairRatio", penaltyWad, borrowFeeWad: "0x0" });
+```
+
+In JSON, and with the `serde` feature, every integer wider than 8 bits is a string: `U256` as `0x` hex, `u64` and `u128` as decimal. A Rust client, for reading the chain and sending transactions, is planned.

@@ -1,0 +1,62 @@
+---
+title: "Liquidations"
+description: "Run a liquidator: find unhealthy positions and liquidate them without capital."
+---
+
+A position whose health is below 1.00 can be liquidated by anyone. The liquidator repays debt and receives part of the position's liquidity, worth the repaid amount plus the penalty. The protocol takes a share of the liquidator's gain, paid in the repaid token: 10% today, at most 20%, and nothing on bad debt.
+
+No capital is needed. The liquidity is handed over first: the liquidator redeems it, swaps what it needs, and pays the debt and the fee before the transaction ends, or the whole transaction is undone. See [How the contracts work](/contracts/how-they-work#liquidation) for the steps and [Liquidations](/math/liquidations) for the amounts.
+
+## A complete liquidator
+
+It asks the indexer for positions near liquidation on every exchange, checks each one on chain and liquidates the unhealthy ones. Run it with `PRIVATE_KEY=0x... INDEXER_URL=... npx tsx liquidate.ts`.
+
+```ts liquidate.ts
+import { createPublicClient, createWalletClient, formatUnits, type Hex, http } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { robinhood } from "viem/chains";
+import { createIndexerClient, createTriptychClient, getDeployments } from "@triptych/sdk";
+
+// 1. One client reads the chain, one signs. The liquidator needs ETH for gas and nothing else
+const transport = http(process.env.RPC_URL); // unset: the chain's public RPC
+const publicClient = createPublicClient({ chain: robinhood, transport });
+const wallet = createWalletClient({
+  account: privateKeyToAccount(process.env.PRIVATE_KEY as Hex),
+  chain: robinhood,
+  transport,
+});
+
+// 2. One Triptych client per exchange: Uniswap v3, Uniswap v4 and Fables
+const clients = new Map(
+  getDeployments(robinhood.id).map((deployment) => [deployment.key, createTriptychClient({ publicClient, wallet, deployment })]),
+);
+
+// 3. Positions with debt, lowest health first. The indexer's health can lag the chain: it only picks candidates
+const indexer = createIndexerClient({ url: process.env.INDEXER_URL! });
+const candidates = (await indexer.borrowers()).filter((b) => b.health !== null && b.health < 1.05);
+
+for (const borrower of candidates) {
+  const triptych = clients.get(borrower.deployment);
+  if (!triptych) continue;
+  try {
+    // 4. Prepare: reads the position's health from the chain, which is the answer that counts
+    const liquidation = await triptych.liquidate({ borrower: borrower.account, id: BigInt(borrower.positionId) });
+    const { healthWad, repayAsset, repayAssets, liquidatorIncentiveUsdWad } = liquidation.preview;
+    console.log(`${borrower.deployment} ${borrower.positionId}: health ${formatUnits(healthWad, 18)}`);
+
+    // A healthy position comes back with a warning: nothing to do
+    if (liquidation.warnings.length > 0) continue;
+
+    // 5. Send: seizes the liquidity, sells what it must, repays the debt. What is left is yours, in the debt's token
+    console.log("repaying", repayAssets, "of", repayAsset, "for about", formatUnits(liquidatorIncentiveUsdWad, 18), "USD");
+    const receipt = await liquidation.execute();
+    console.log(receipt.status, receipt.transactionHash);
+  } catch (error) {
+    console.log(`${borrower.deployment} ${borrower.positionId}: skipped`, error);
+  }
+}
+```
+
+The SDK repays the position's largest debt in full (pass `repay` to pick the other one). The redeem and the swap inside carry minimums, so a price move reverts the transaction instead of costing you. The default slippage is 0.5% (`slippageBps`). The seized liquidity also brings its share of the position's uncollected fees, paid to your wallet.
+
+To avoid polling, compute health yourself from prices with the [Rust SDK](/integrate/rust). It gives the same answer the contract will.

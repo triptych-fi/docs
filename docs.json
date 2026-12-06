@@ -1,0 +1,192 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "maple",
+  "name": "Triptych",
+  "description": "Permissionless lending for Uniswap v4 pools, hooks, and liquidity positions. Borrow against LP positions to scale liquidity and earn more fees.",
+  "colors": {
+    "primary": "#0e8a60",
+    "light": "#72e4bd",
+    "dark": "#0e8a60"
+  },
+  "appearance": {
+    "default": "dark"
+  },
+  "background": {
+    "color": {
+      "light": "#f6f7f9",
+      "dark": "#0d110f"
+    }
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://triptych-vert.vercel.app"
+  },
+  "favicon": "/favicon.svg",
+  "fonts": {
+    "heading": {
+      "family": "Geist"
+    },
+    "body": {
+      "family": "Geist"
+    }
+  },
+  "icons": {
+    "library": "lucide"
+  },
+  "styling": {
+    "eyebrows": "section"
+  },
+  "contextual": {
+    "options": [
+      "copy",
+      "view",
+      "chatgpt",
+      "claude",
+      "mcp",
+      "cursor",
+      "vscode"
+    ]
+  },
+  "navbar": {
+    "primary": {
+      "type": "button",
+      "label": "Launch app",
+      "href": "https://triptych-vert.vercel.app"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guide",
+        "icon": "book-open",
+        "groups": [
+          {
+            "group": "Get started",
+            "icon": "rocket",
+            "pages": [
+              "index",
+              "get-started/quickstart"
+            ]
+          },
+          {
+            "group": "Trade",
+            "icon": "chart-candlestick",
+            "pages": [
+              "trade/how-it-works",
+              "trade/ranges",
+              "trade/leverage-and-exposure",
+              "trade/health-and-liquidation",
+              "trade/manage-a-position",
+              "trade/reading-your-numbers"
+            ]
+          },
+          {
+            "group": "Lend",
+            "icon": "landmark",
+            "pages": [
+              "lend/supplying",
+              "lend/interest-rates",
+              "lend/lender-risks"
+            ]
+          },
+          {
+            "group": "Stocks",
+            "icon": "building-2",
+            "pages": [
+              "stocks/stock-tokens"
+            ]
+          },
+          {
+            "group": "Features",
+            "icon": "zap",
+            "pages": [
+              "features/smart-account",
+              "features/trading-bots",
+              "features/swap",
+              "integrations/overview"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Developers",
+        "icon": "braces",
+        "groups": [
+          {
+            "group": "SDK & tools",
+            "icon": "braces",
+            "pages": [
+              "integrate/overview",
+              "integrate/typescript",
+              "integrate/rust",
+              "integrate/liquidations",
+              "integrate/agents"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Contracts",
+        "icon": "network",
+        "groups": [
+          {
+            "group": "Contracts",
+            "icon": "network",
+            "pages": [
+              "contracts/architecture",
+              "contracts/how-they-work",
+              "contracts/addresses"
+            ]
+          },
+          {
+            "group": "Protocol math",
+            "icon": "calculator",
+            "pages": [
+              "math/health-check",
+              "math/liquidations",
+              "math/shares"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Security",
+        "icon": "shield-check",
+        "groups": [
+          {
+            "group": "Security and risks",
+            "icon": "shield-check",
+            "pages": [
+              "security/admin-powers",
+              "security/prices",
+              "security/risks"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "links": [
+      {
+        "header": "Legal",
+        "items": [
+          {
+            "label": "Terms",
+            "href": "https://triptych-vert.vercel.app/terms"
+          },
+          {
+            "label": "Privacy",
+            "href": "https://triptych-vert.vercel.app/privacy"
+          }
+        ]
+      }
+    ]
+  },
+  "seo": {
+    "metatags": {
+      "canonical": "https://docs.triptych.fi"
+    }
+  }
+}

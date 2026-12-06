@@ -1,0 +1,82 @@
+---
+title: "Addresses"
+description: "Every deployed Triptych contract, by chain."
+---
+
+<Warning>
+  Only use addresses from this page or from the app. Anyone can deploy a contract that looks like Triptych's. The factory below is the source of truth: a set that it doesn't list isn't Triptych.
+</Warning>
+
+## Robinhood Chain
+
+Chain id `4663`. Deployed on 2026-12-04. Each address links to the block explorer.
+
+### Shared
+
+| Contract | Address |
+|---|---|
+| Factory | [`0xA1904456629909243FCC928507A2AFcC5F6cFd7e`](https://robin.etherscan.io/address/0xA1904456629909243FCC928507A2AFcC5F6cFd7e) |
+| Oracle | [`0x218bA1324319AbB4f0b36a3AeaCba7dce1659cAa`](https://robin.etherscan.io/address/0x218bA1324319AbB4f0b36a3AeaCba7dce1659cAa) |
+| Risk config | [`0x7E54B7c563a0E9fEda71B47c3aDFa832660B54D9`](https://robin.etherscan.io/address/0x7E54B7c563a0E9fEda71B47c3aDFa832660B54D9) |
+| Timelock (admin) | [`0xD3C87aD13B888053a8DdDc71fE4940C7435DEdFE`](https://robin.etherscan.io/address/0xD3C87aD13B888053a8DdDc71fE4940C7435DEdFE) |
+
+### Core set
+
+Shared by Uniswap v3, Uniswap v4 and Fables.
+
+| Contract | Address |
+|---|---|
+| Market manager | [`0xE0516889CE588EE5907198D35263b8d1e8064F13`](https://robin.etherscan.io/address/0xE0516889CE588EE5907198D35263b8d1e8064F13) |
+| Position manager | [`0xC5ccA9019693abD2994554d7A77A235bdDD06b72`](https://robin.etherscan.io/address/0xC5ccA9019693abD2994554d7A77A235bdDD06b72) |
+
+### Uniswap v3
+
+| Contract | Address |
+|---|---|
+| Adapter | [`0xCdd11f7a984Ba4322C12636ce3E9442dC415179c`](https://robin.etherscan.io/address/0xCdd11f7a984Ba4322C12636ce3E9442dC415179c) |
+| Router | [`0x78AA8914382C49f7D88303714A4498774Eb2DD04`](https://robin.etherscan.io/address/0x78AA8914382C49f7D88303714A4498774Eb2DD04) |
+| Automator | [`0x8E4A7192D9AA458e964Bf3a09194B2269aF6327f`](https://robin.etherscan.io/address/0x8E4A7192D9AA458e964Bf3a09194B2269aF6327f) |
+| Lens | [`0xa38013eCdC6EADEB5ff4D0b6b1738034bcB155b8`](https://robin.etherscan.io/address/0xa38013eCdC6EADEB5ff4D0b6b1738034bcB155b8) |
+
+### Uniswap v4
+
+| Contract | Address |
+|---|---|
+| Adapter | [`0x3F9bEab9B8CB8ec134571fa15a6bCDe956b5D55f`](https://robin.etherscan.io/address/0x3F9bEab9B8CB8ec134571fa15a6bCDe956b5D55f) |
+| Router | [`0xBC53CA6ae2e66328c655357B6E48aBE8A019B864`](https://robin.etherscan.io/address/0xBC53CA6ae2e66328c655357B6E48aBE8A019B864) |
+| Automator | [`0x7C6b815cd09d05B8a89D3bbA8fAf5c4fFDabE427`](https://robin.etherscan.io/address/0x7C6b815cd09d05B8a89D3bbA8fAf5c4fFDabE427) |
+| Lens | [`0x8d49bd4Df61DF39D301E8b5660A3886ab71339eE`](https://robin.etherscan.io/address/0x8d49bd4Df61DF39D301E8b5660A3886ab71339eE) |
+
+### Fables
+
+| Contract | Address |
+|---|---|
+| Adapter | [`0xAA5c8462A6ADAd66a064a1B45f5dA99FAaEf2b5E`](https://robin.etherscan.io/address/0xAA5c8462A6ADAd66a064a1B45f5dA99FAaEf2b5E) |
+| Router | [`0xE00a7959644b93C3c96438A164F7cE96dc5b946d`](https://robin.etherscan.io/address/0xE00a7959644b93C3c96438A164F7cE96dc5b946d) |
+| Automator | [`0x39abcE51294CF0EE6adC5E7e0022BB672183E7D9`](https://robin.etherscan.io/address/0x39abcE51294CF0EE6adC5E7e0022BB672183E7D9) |
+| Lens | [`0x3552Cf653C41B5f28d17acd498AD74C01c0c50f8`](https://robin.etherscan.io/address/0x3552Cf653C41B5f28d17acd498AD74C01c0c50f8) |
+
+### Tokens
+
+| Token | Address |
+|---|---|
+| WETH | [`0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73`](https://robin.etherscan.io/address/0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73) |
+| USDG | [`0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168`](https://robin.etherscan.io/address/0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168) |
+
+## Other chains
+
+Triptych is live on Robinhood Chain only. The contracts and their default settings are the same on every chain. A new chain will be listed here with its own addresses.
+
+## Checking an address yourself
+
+Each contract reports what it is connected to:
+
+- the factory lists each set by name, with its market manager and position manager,
+- the market manager and the position manager each name the other, and both name the same factory, oracle and risk config,
+- the position manager lists its adapters in order, and each adapter names that position manager.
+
+If those answers match this page, the contracts are the ones described in these docs.
+
+## Replaced contracts
+
+Routers, automators and lenses hold no funds and may be replaced. Earlier versions keep working. This page lists the ones the app uses.

@@ -1,0 +1,56 @@
+---
+title: "Build with AI"
+description: "Use Triptych's docs and SDK from an AI tool or an agent."
+---
+
+## llms.txt
+
+`https://docs.triptych.fi/llms.txt` lists every page with a one-line summary, and `https://docs.triptych.fi/llms-full.txt` is the whole documentation as one file. Any page is also plain Markdown: add `.md` to its address, or use **Copy page** at the top.
+
+## MCP server
+
+The docs have a search server at `https://docs.triptych.fi/mcp`. An AI tool connected to it can search and read these pages while it works.
+
+```bash
+claude mcp add --transport http triptych-docs https://docs.triptych.fi/mcp
+```
+
+For Cursor, add `{"mcpServers": {"triptych-docs": {"url": "https://docs.triptych.fi/mcp"}}}` to `mcp.json`.
+
+## Agent skill
+
+```bash
+npx skills add https://docs.triptych.fi
+```
+
+This installs a skill generated from these docs, so a coding agent knows what Triptych does and how to use it.
+
+## Agent tools
+
+The [TypeScript SDK](/integrate/typescript) exposes each intent as a tool definition: a name, a description and a JSON schema. It works with any model or agent framework.
+
+```ts
+import { intentTools, prepareIntent, preparedToJson } from "@triptych/sdk";
+
+// 1. Give the model the tools: intentTools
+// 2. When it calls one, prepare it. Nothing is signed.
+const prepared = await prepareIntent(triptych, toolCall.name, toolCall.input);
+
+// 3. Return the result to the model as JSON: preview, warnings, approvals, actions
+const result = preparedToJson(prepared);
+
+// 4. Sending stays with the code that holds the wallet
+await prepared.execute();
+```
+
+Amounts go in and come out as decimal strings, since JSON has no big integers. The SDK also has its own `llms.txt`: the SDK on one page, with the units, the error codes and the rules to follow before sending.
+
+<Warning>
+  Keep signing out of the model. Preparing only reads the chain. Show the preview and its warnings to a person, or check them against your own limits, before your code sends.
+</Warning>
+
+To let a bot trade with a key of its own, see [Trading bots](/features/trading-bots).
+
+## Coming
+
+A Triptych MCP server (markets, positions and prepared actions as tools) and a CLI.

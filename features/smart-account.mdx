@@ -1,0 +1,66 @@
+---
+title: "Smart account"
+description: "Trade without confirming every action in your wallet."
+---
+
+Normally your wallet asks you to confirm each action. With a smart account, actions take one click.
+
+<Info>
+  Smart accounts are powered by [ZeroDev](https://zerodev.app). See [Integrations](/integrations/overview#smart-accounts) for what runs underneath.
+</Info>
+
+<Frame caption="The smart account: its address, what it holds, deposit and withdraw, and its session key.">
+  <img src="/images/app-smart-account.webp" alt="The smart account dialog" width="457" className="mx-auto" />
+</Frame>
+
+## How it works
+
+1. Your wallet signs once to create a **smart account**: a new address that only your wallet controls.
+2. You deposit into it the tokens you want to trade with.
+3. A **session key** trades for it, for as long as you choose. It can only use Triptych, and can never send funds anywhere but your wallet.
+
+Positions opened through it belong to the smart account. So do their fees, rewards and what closing pays. Your wallet can withdraw everything at any time. The app shows the positions of both together.
+
+## What the session key can and can't do
+
+| It can | It can't |
+|---|---|
+| Open, change and close positions | Send ETH or tokens anywhere but your wallet |
+| Supply to lending markets, and withdraw into the account | Approve or call anything but Triptych's contracts, Permit2 and Fables' rewards contract |
+| Swap through Triptych's router | Act after it expires: 1, 7, 30 or 90 days, as you choose |
+| Collect fees and claim rewards into the account | Send more than 400 actions for each week of its length |
+
+The smart account enforces these limits on chain. The app doesn't. ZeroDev's docs explain [how permissions work](https://docs.zerodev.app/smart-accounts/permissions/intro).
+
+## Use it
+
+<Steps>
+  <Step title="Set it up">
+    Open it with the lightning button next to your wallet, from **Settings**, or with Alt + A. Choose how long the session key lasts and how much to deposit, then select **Sign all**: one free signature turns the account on, and one transaction per token deposits.
+  </Step>
+  <Step title="Trade">
+    While the switch at the top reads **Enabled**, trades come from the smart account with no wallet prompt. Switch it to **Paused** to trade from your wallet.
+  </Step>
+  <Step title="Withdraw">
+    Tick the tokens to send back to your wallet, or leave them all ticked, and select **Withdraw all**.
+  </Step>
+</Steps>
+
+## Network fees
+
+Network fees are usually covered for you. When they aren't, the smart account pays them from its own ETH, and the app asks before it does. Keep a little ETH in it for that.
+
+## Delete the session key
+
+**Delete session key** removes the key from this device and needs no signature. The smart account stays, with its funds and positions, and your wallet still controls it. To trade with it again, set it up again from the same wallet.
+
+## Agent keys
+
+In **Settings**, then **Agents**, you can give a bot or an AI agent a key that trades your smart account. An agent key can open and manage positions, and can never send funds out of the account. You can revoke it at any time. See [Trading bots](/features/trading-bots).
+
+## Things to know
+
+- **Fees and rewards go to the smart account**, because it owns the positions. Withdraw them to your wallet from the same dialog.
+- **Someone with access to your device could trade with the key** until it expires or reaches its action limit. They can't send funds anywhere but your wallet, but they can lose the account's funds through bad trades. Keep in it only what you trade with.
+- **Losing the key loses nothing.** Set the smart account up again from the same wallet and it returns at the same address.
+- **If the service that sends its transactions is down**, one-click actions fail until it returns. Your wallet owns the account either way.

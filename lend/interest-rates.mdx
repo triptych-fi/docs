@@ -1,0 +1,81 @@
+---
+title: "Interest rates"
+description: "Rates set themselves from supply and demand. Nobody chooses them."
+---
+
+No person and no vote sets Triptych's interest rates. Every market runs the same formula with the same constants, built into the contracts. It responds only to **utilization**: the share of a market's supply that is lent out.
+
+| Constant | Value |
+|---|---|
+| Target utilization | 90% |
+| Rate at 0% and at 100% utilization | a quarter of, and four times, the rate at target |
+| Rate at target, at a market's first supply | 8% a year |
+| Rate at target, minimum and maximum | 1% and 37.5% a year |
+| Adjustment speed | 100 per year |
+
+## The curve
+
+The rate depends on utilization, around the *rate at target* $r_T$: what the market pays at exactly 90%. Above 90% tokens are scarce and the rate rises steeply. Below, it falls.
+
+<Frame>
+  <img src="/images/rate-curve.svg" alt="The interest rate curve moving" />
+</Frame>
+
+| Utilization | 0% | 50% | 80% | 90% | 95% | 100% |
+|---|---|---|---|---|---|---|
+| Rate when $r_T$ = 4% | 1.00% | 2.67% | 3.67% | 4.00% | 10.00% | 16.00% |
+
+With $u$ the utilization and $e$ its distance from the target, scaled from -1 at 0% to +1 at 100%:
+
+$$
+e =
+\begin{cases}
+\dfrac{u - 0.9}{0.1} & \text{if } u \gt 0.9 \\[2ex]
+\dfrac{u - 0.9}{0.9} & \text{otherwise}
+\end{cases}
+$$
+
+$$
+r =
+\begin{cases}
+r_T \, (1 + 3e) & \text{if } u \gt 0.9 \\
+r_T \, (1 + 0.75\,e) & \text{otherwise}
+\end{cases}
+$$
+
+## The adjustment
+
+The rate at target itself moves. Each time a market is touched, it changes by the error over the time elapsed $\Delta t$, in years:
+
+$$
+r_T \leftarrow r_T \cdot \exp\left( 100 \cdot e \cdot \Delta t \right), \quad \text{kept within } [1\%,\ 37.5\%]
+$$
+
+At 100% utilization it doubles in about 2.5 days. At 0% it halves as fast. The curve reacts to a sudden change at once; the adjustment finds the right level over days.
+
+- Within one block nothing changes, so borrowing and reversing it in one transaction doesn't affect rates.
+- A market with nothing supplied doesn't adjust.
+
+## What a period charges
+
+The market charges the exact integral of the rate since it was last touched, compounded continuously. Total borrowed and total supplied both rise by it.
+
+$$
+\text{interest} = \text{total borrowed} \times \left( e^{I} - 1 \right), \qquad I = \int r \, dt
+$$
+
+## What lenders earn
+
+Lenders earn on the part that is lent out, less the **reserve factor** $f$, the share of interest the market keeps. It is 20% when a market is created, and can never be set above 50%:
+
+$$
+\text{supply rate} = r \times u \times (1 - f), \qquad f \le 50\%
+$$
+
+**Example.** A market at 90% utilization with a 4% borrow rate and a 20% reserve factor pays lenders 4% × 0.9 × 0.8 = 2.88%.
+
+Reserves are issued as lender shares, so they earn interest and bear losses like any lender's.
+
+## The opening fee
+
+A one-time fee is charged on each amount borrowed. It is added to the position's debt and becomes lender shares held by reserves. It is set per exchange, can never be above 0.2%, and is currently 0.1% on every exchange.

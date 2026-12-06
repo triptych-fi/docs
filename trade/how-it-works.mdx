@@ -1,0 +1,41 @@
+---
+title: "How it works"
+description: "Leveraged liquidity, explained with one example."
+---
+
+A pool on a decentralized exchange holds two tokens, for example ETH and USDG. Traders pay a fee on every swap. The fee goes to the liquidity providers, in proportion to their share of the pool's active liquidity.
+
+With Triptych you borrow against your position and add what you borrow to it. A bigger position earns a bigger share of the fees. You pay interest on the debt, and a one-time opening fee of 0.10% of what you borrow.
+
+Triptych works with Uniswap v3, Uniswap v4 and Fables pools on Robinhood Chain. All three borrow from the same lending markets, which lenders supply on **Lend**. A Fables position can be staked to earn FABLES instead of swap fees.
+
+## Example
+
+You deposit 1,000 USDG worth of tokens and choose 3x.
+
+| | Without leverage | With 3x |
+|---|---|---|
+| Your deposit (margin) | 1,000 | 1,000 |
+| Borrowed | 0 | 2,000 |
+| Position size | 1,000 | 3,000 |
+| Share of the pool's fees | 1x | 3x |
+| Interest to pay | none | on 2,000 |
+
+If the pool pays 30% a year in fees on in-range liquidity and borrowing costs 8% a year, the unleveraged position earns about 30% on your 1,000. The 3x position earns 90% in fees and pays 16% in interest (8% on twice your margin): about 74% on the same 1,000.
+
+These numbers are illustrative. Fees and rates change all the time, and the example leaves out the opening fee and what price moves do to the position's value. See [Leverage and exposure](/trade/leverage-and-exposure).
+
+## Terms
+
+| Term | Meaning |
+|---|---|
+| **Margin** | What is yours: the position's size less its debt. |
+| **Size** | The value of all the liquidity in the position. |
+| **Debt** | What the position owes, in up to two tokens. |
+| **Leverage** | Size divided by margin. |
+| **Range** | The lowest and highest price at which the position provides liquidity. |
+| **Health** | How far the position is from liquidation. Below 1.00 it can be liquidated. |
+
+<Warning>
+  Leverage multiplies losses as well as fees. A position can be [liquidated](/trade/health-and-liquidation), and [out of range](/trade/ranges) it earns nothing while its debt still pays interest. Read [Risks](/security/risks) before you start.
+</Warning>

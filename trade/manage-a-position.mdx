@@ -1,0 +1,27 @@
+---
+title: "Manage a position"
+description: "Add margin, withdraw, change leverage, repay, collect, compound and close."
+---
+
+Your open positions are listed under the chart on **Trade**, in **Positions**, and on **Portfolio**. Select one to see its details. The edit buttons next to **Margin**, **Leverage** and **Debt** open the first five actions.
+
+<Frame caption="Portfolio, Positions: each position's size, margin, debt, range, health and LP PnL.">
+  <img src="/images/app-portfolio-positions.webp" alt="Positions on the Portfolio page" />
+</Frame>
+
+| Action | What it does | Leverage | Health |
+|---|---|---|---|
+| **Add margin** | Puts more of your tokens into the position as liquidity. | down | up |
+| **Withdraw** | Sends part of the liquidity to your wallet. You can't withdraw so much that the position becomes unsafe. | up | down |
+| **Leverage** | Borrows more and adds it to the position, or takes liquidity out and repays debt with it. | up or down | down or up |
+| **Repay** | Pays down the debt from your wallet. The quickest way to move away from a liquidation price. | down | up |
+| **Switch debt** | Under **Repay**: borrows the other token to repay this one, without touching your wallet. Changes your [exposure](/trade/leverage-and-exposure). | same | changes |
+| **Collect** | Sends the earned fees to your wallet. | same | same |
+| **Compound** | Adds the earned fees to the position as liquidity. | down | up |
+| **Close** | Removes all the liquidity, repays all the debt, and sends the rest to your wallet with any uncollected fees and rewards. | | |
+
+- Fees build up separately from the liquidity and earn nothing until you collect or compound them.
+- Lowering leverage with **No swap** repays each debt with its own token from the position, so nothing is sold.
+- Closing usually needs a swap, to turn what the position holds into what it owes. **Slippage tolerance** applies as when opening.
+- A position can't be transferred. To move funds, close it and open a new one from the other address.
+- Closed and liquidated positions are listed under **Position history**.

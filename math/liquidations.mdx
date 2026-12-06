@@ -1,0 +1,60 @@
+---
+title: "Liquidations"
+description: "How much a liquidator repays and receives, and what happens when a position is underwater."
+---
+
+A position can be liquidated when its health is below 1.00. See [The health check](/math/health-check).
+
+## Repaid and seized
+
+The liquidator chooses any amount $r$ of one of the position's debts, up to all of it. There is no cap: a liquidatable position can be closed out in one call.
+
+Seizing uses **current** oracle prices, without stress. With $L$ the position's liquidity, $V$ its collateral value and $\pi$ the penalty of the debt being repaid:
+
+$$
+\text{liquidity seized} = L \times \frac{r_{\text{usd}} \times \pi}{V}
+$$
+
+The liquidator receives liquidity worth what they repaid times the penalty, as units of the same position. No swap happens inside the liquidation. The repaid amount must be paid before the transaction ends, or it reverts.
+
+The penalty of a debt in one of the pool's tokens is the higher of the two tokens' penalties. A debt in a token from outside the pool uses that token's penalty when it is higher.
+
+**Example.** A position holds collateral worth 2,200 and owes 2,000. A liquidator repays 1,000 with an 8% penalty. They receive liquidity worth 1,080, which is 49.1% of the position. It is left with 1,120 of collateral and 1,000 of debt.
+
+## The protocol's fee
+
+The liquidator pays the protocol a share of what they gain, on top of what they repay, in the repaid token:
+
+$$
+\text{fee} = f \times (\text{value seized} - \text{amount repaid})
+$$
+
+$f$ is set per exchange: 10% today, never above 20%. The fee doesn't change what the borrower loses. Nothing is charged when collateral is below 1.02 times the debt, or when the liquidation takes the last unit and leaves debt to write off.
+
+**Example.** In the example above, the liquidator gains 80, so they pay 1,000 plus a fee of 8.
+
+## The penalty shrinks when collateral is short
+
+If the collateral can't cover the full penalty on all the debt $D$, the penalty is reduced to what the position can bear:
+
+$$
+\pi_{\text{effective}} = \min\left( \pi,\; \frac{V}{D} \right), \quad \text{and never below } 1.02
+$$
+
+At $V / D$, a liquidation of any size leaves the ratio of collateral to debt unchanged, so a liquidator can't take the full penalty on part of the debt and leave the rest worse off.
+
+**Example.** Collateral is 2,080 and debt is 2,000. The penalty becomes 1.04. Repaying the whole 2,000 takes all the collateral, and lenders are repaid in full.
+
+## Bad debt
+
+When collateral is worth less than 1.02 times the debt, the liquidator takes all of the position's liquidity and repays $V / 1.02$. The rest of the debt is written off in the same call.
+
+**Example.** Collateral is 2,000 and debt is 2,000. The liquidator repays 1,961 for all the collateral. The remaining 39 is written off.
+
+A write-off of $B$ reduces the market's total borrowed and total supplied by $B$, so every lender's share is worth less in proportion:
+
+$$
+\text{loss per lender} = B \times \frac{\text{their supply}}{\text{total supplied}}
+$$
+
+The protocol's reserves in that market are ordinary lender shares and take the same loss. They are not used up first. The loss stays inside that market of that set.

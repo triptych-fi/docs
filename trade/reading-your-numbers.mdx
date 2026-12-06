@@ -1,0 +1,59 @@
+---
+title: "Reading your numbers"
+description: "What every figure on a position and in the order preview means."
+---
+
+## Value
+
+| Figure | Meaning |
+|---|---|
+| **Size** | The liquidity's token amounts now, valued at the pool's price. |
+| **Debt** | What the position owes, interest included. |
+| **Margin** | Size less debt. |
+| **Receive** | What closing now would send to your wallet, before slippage. |
+| **Fees** | In the order preview: the opening fee, 0.10% of what is borrowed, charged once and added to the debt. |
+
+## Risk
+
+| Figure | Meaning |
+|---|---|
+| **Health** | Safety from liquidation. Below 1.00 the position can be liquidated. See [Health and liquidation](/trade/health-and-liquidation). |
+| **Liq. price** | The prices at which health reaches 1.00, one on each side. |
+| **ETH exposure** | The multiple of your margin the position behaves like holding in ETH, or in the base token of another pair. See [Leverage and exposure](/trade/leverage-and-exposure). |
+| **Width** | The range's width as a share of its midpoint. |
+| **Out of range by** | How far the pool's price is outside the range. |
+
+## Profit and loss
+
+| Figure | Meaning |
+|---|---|
+| **Net PnL** | Current margin, plus uncollected fees, plus everything already sent back to you, less everything you put in. |
+| **Initial deposit** | The margin you deposited at the open, valued at the pool's price then. |
+| **Added since** | Margin you added after the open. |
+| **Taken out** | Everything sent back to your wallet so far: fees collected and margin withdrawn. |
+| **Fees earned** | Every fee the position has earned, collected or not. |
+| **Interest paid** | Interest on the debt since the open, whether repaid or still owed. |
+| **Holding** | What the same tokens and debts would be worth now if you had just held them. |
+| **Impermanent loss** | The gap between providing liquidity and holding. |
+| **LP PnL** | Fees and rewards, less impermanent loss and interest. Positive means providing liquidity beat holding. |
+
+A position can have a positive **Net PnL** and a negative **LP PnL**: the price went your way, but holding would have made more.
+
+<Frame caption="Portfolio adds these up across your positions and what you lend.">
+  <img src="/images/app-portfolio.webp" alt="The Portfolio page" />
+</Frame>
+
+## Rates
+
+| Figure | Meaning |
+|---|---|
+| **Fee APR** | The pool's fees of the last 24 hours over its liquidity, as a yearly rate. Its hint says whether that is all the pool's liquidity or only the part in range. |
+| **Net APR** | Your position's fees less its borrow interest, as a yearly rate on your margin, while in range. |
+| **Borrow** | In the pair header: each token's yearly borrow rate. It rises as more of the market is borrowed. |
+| **Est. earnings** | Fees less borrow interest over the days you choose, from the pool's last day of volume. |
+
+Every rate projects recent activity over a year. None is a forecast.
+
+## Two prices
+
+Size, margin, PnL and what closing returns use the **pool price**: what you would trade at. Health, liquidation prices and borrow limits use the **oracle price**: what the contracts check. They are normally very close. See [Prices](/security/prices).

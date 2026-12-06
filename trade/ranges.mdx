@@ -1,0 +1,37 @@
+---
+title: "Ranges"
+description: "How the price range you choose changes fees and risk."
+---
+
+On Uniswap v3, Uniswap v4 and Fables, liquidity is **concentrated**: you provide it between a minimum and a maximum price, and it earns fees only while the pool's price is between the two.
+
+<Frame>
+  <img src="/images/range.svg" alt="A price moving through a range, and what the position holds" />
+</Frame>
+
+## Narrow or wide
+
+The same deposit in a narrower range provides more liquidity at each price, so it earns more per swap. It also leaves the range sooner.
+
+| | Narrow range | Wide range |
+|---|---|---|
+| Fees while in range | Higher | Lower |
+| Time spent in range | Less | More |
+| Value lost when the price moves | Faster | Slower |
+| Leverage available | Lower | Higher |
+
+## What the position holds
+
+Inside the range the position holds both tokens. As the price rises it sells the first token for the second, and as the price falls it does the opposite. At the top of the range it holds only the second token; at the bottom, only the first.
+
+So a position ends up holding more of whichever token has lost value. This is **impermanent loss**: after a price move, the position is worth less than the same tokens simply held. The gap shrinks if the price returns.
+
+## Out of range
+
+When the price leaves the range, the position holds one token only, earns no fees, and still pays interest on its debt. It earns again if the price comes back.
+
+To move a range, close the position and open a new one around the current price. That sells the token that fell, which makes a paper loss real.
+
+<Tip>
+  Check the liquidation prices against the range before opening. With leverage, a position can become liquidatable while the price is still inside its range.
+</Tip>

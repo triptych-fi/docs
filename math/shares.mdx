@@ -1,0 +1,72 @@
+---
+title: "Shares and accounting"
+description: "How supply, debt and positions are counted, and why the numbers always add up."
+---
+
+Triptych stores each lender's balance as **shares** and each position's debt as a **principal**, not as token amounts. Their value changes as interest is paid, so interest reaches everyone at once without updating every account.
+
+## Supply shares
+
+Each market tracks its total supplied tokens and the total supply shares issued. Supplying $a$ tokens mints:
+
+$$
+\text{shares} = a \times \frac{\text{total shares} + 10^6}{\text{total supplied} + 1}
+$$
+
+A holder's balance in tokens is the reverse. When interest is paid, total supplied rises and the number of shares doesn't, so each share is worth more tokens.
+
+The $10^6$ and the $1$ are virtual shares and a virtual token. They fix the starting rate between shares and tokens and prevent a known attack, where the first depositor of an empty market manipulates that rate to take a later depositor's funds.
+
+## Debt: principal and borrow index
+
+Each market keeps one **borrow index**, which starts at 1 and only grows as interest accrues. A position stores a principal in each market it owes, and:
+
+$$
+\text{debt} = \text{principal} \times \text{borrow index}
+$$
+
+Borrowing an amount adds that amount, plus the opening fee, divided by the index to the principal. Only interest changes the index, so a repayment or a write-off never changes what any other position owes. A position can owe at most two markets at once.
+
+## Cash
+
+$$
+\text{cash} = \text{total supplied} - \text{total borrowed}
+$$
+
+Total borrowed is the sum of every principal times the borrow index. Cash is what can be withdrawn or borrowed now. A withdrawal or borrow larger than the market's cash is refused.
+
+The market counts its own totals. It never reads its token balance, so tokens sent to the contract by mistake, or belonging to another market, can't distort its accounting.
+
+## Position units
+
+A position's collateral is counted in **units**, which for a concentrated liquidity position are its liquidity $L$. Opening or adding to a position mints units, and removing liquidity burns them. Units can't be transferred. They change hands only in a liquidation, or when a position's bad debt is written off.
+
+Removing liquidity runs the [health check](/math/health-check) on what would remain. If the position would be unsafe, the removal is refused.
+
+## Rounding
+
+Every conversion rounds in the protocol's favour, so rounding can't be used to take value from other users:
+
+| Action | Rounds |
+|---|---|
+| Supply | shares down |
+| Redeem shares | tokens down |
+| Borrow | principal up |
+| Repay | principal cleared down |
+| Health check | collateral down, debt up |
+| Liquidation | seized liquidity down |
+
+## What always holds
+
+These properties have machine-checked proofs on a model of the arithmetic, which is tied to the contracts by shared test values:
+
+- Supplying and then withdrawing never returns more than was put in.
+- No supply, withdrawal or interest payment lowers the value of a lender's share.
+- Whatever lenders do, in any order, they can't take out more than they put in plus the interest paid.
+- Right after borrowing an amount, a position owes at least that amount.
+- A repayment never cancels more debt than was paid.
+- A market's cash can never go below zero.
+- A repayment or a write-off leaves every other borrower's debt as it was.
+- A write-off costs lenders no more than the debt written off, plus at most 1 of the token's smallest unit.
+
+The test suite also checks, on every change, that a position with debt passes the health check at the end of the transaction that changed it.

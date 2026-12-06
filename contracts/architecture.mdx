@@ -1,0 +1,77 @@
+---
+title: "Architecture"
+description: "The contracts that make up Triptych, and how they fit together."
+---
+
+Triptych is a small set of contracts with one job each. None can be upgraded, and the links between them are fixed at deployment.
+
+<Frame>
+  <img src="/images/arch-big-picture.svg" alt="How Triptych's contracts connect" />
+</Frame>
+
+## Sets
+
+A **set** is a pool of lenders and the positions that borrow from it. It has two contracts, plus one adapter for each exchange it serves.
+
+| Contract | Side | What it does |
+|---|---|---|
+| **Market manager** | Lenders | Holds the lending markets, one per token. Tracks supply, debt and interest. |
+| **Position manager** | Borrowers | Holds positions. Runs the health check, borrowing and liquidations. Holds no tokens. |
+| **Adapter** | The exchange | Adds, removes and values liquidity on one exchange, and holds it. Tracks each position's fees and rewards. |
+
+The market manager and the position manager store each other's addresses permanently. Each adapter stores its position manager's address. Once added to a set, an adapter can never be removed or replaced.
+
+<Frame>
+  <img src="/images/arch-sets.svg" alt="The Core set, and a new exchange in a set of its own" />
+</Frame>
+
+- **The Core set** serves Uniswap v3, Uniswap v4 and Fables. Its lenders back positions on all three, so a flaw in any of its adapters can reach every Core lender. An exchange joins Core only through the [timelock](/security/admin-powers#the-timelock).
+- **An isolated set** takes one adapter, for good. A new exchange starts in a set of its own, so a bug in its adapter, or in the exchange underneath, reaches only that set's positions and lenders.
+
+Sets share no funds and no lenders. Three contracts are shared by all: the factory, the price oracle and the risk config.
+
+## Singletons, with ERC-6909
+
+Each market manager and each position manager is a **singleton**: one contract that holds everything for its set. Both keep balances as [ERC-6909](https://eips.ethereum.org/EIPS/eip-6909) tokens, a standard for one contract holding many tokens, each with its own id.
+
+| Contract | One id is | Transferable |
+|---|---|---|
+| **Market manager** | A market's supply shares. The id is the token's address. | Yes |
+| **Position manager** | One position. Each unit of the id is one unit of its liquidity. | No |
+
+<Frame>
+  <img src="/images/arch-singletons.svg" alt="One contract holds many ids" />
+</Frame>
+
+- **A new market costs no deployment.** Anyone can add a market to a set for a token the oracle has a price feed for. It is a new id in the market manager that already exists.
+- **Cheaper transactions.** A leveraged open touches two markets and a position inside two contracts.
+- **One approval model.** Approving an operator once covers every market or every position in that contract.
+- **Positions are isolated by id.** Each has its own debt, backed only by that position. One being liquidated doesn't touch your others.
+- **A position belongs to its adapter.** It is opened through one of the set's adapters and always uses that one.
+- **Liquidation is a transfer.** Seizing collateral moves units of an id to the liquidator, with no call to the exchange.
+
+## Other contracts
+
+| Contract | What it does |
+|---|---|
+| **Factory** | Creates each set, adds its adapters and keeps the list of which sets are Triptych's. Holds the admin and guardian roles. |
+| **Oracle** | Gives a dollar price for each token, from its feed, and rejects stale prices. |
+| **Risk config** | Stores the settings. Per token, the same on every exchange: stress factor, penalty, whether it is accepted as collateral. Per exchange: fees and pauses. |
+| **Timelock** | The admin. See [What the admin can and can't do](/security/admin-powers#the-timelock). |
+| **Router** | Combines steps into one transaction: borrow, swap, add liquidity, and the reverse. One per exchange. |
+| **Automator** | Runs orders for a position's owner: closing when the price leaves a range, and compounding fees. One per exchange. |
+| **Lens** | Read-only. Gathers what an app needs to display into single calls. One per exchange. |
+
+The router, automator and lens hold no funds between transactions and have no special rights. Anyone can write a router: the core treats Triptych's like any other, and it acts for an account only after that account approves it.
+
+## Design rules
+
+- **You keep custody.** The contracts hold positions and lent tokens under rules fixed in code. No admin function can move them. See [What the admin can and can't do](/security/admin-powers).
+- **Nothing is upgradeable.** A change means new contracts, which users move to by choice.
+- **The core doesn't know about exchanges.** Everything specific to Uniswap or Fables is in an adapter.
+- **The core is only about safety.** Convenience, such as slippage limits and swap routes, lives in the router.
+- **Prices come from an oracle**, never from a pool. See [Prices](/security/prices).
+- **Idle funds stay put.** Tokens that aren't borrowed are not deposited into other protocols.
+- **The same code and defaults on every chain.**
+
+The contracts are covered by unit, fuzz and invariant tests. A model of the core arithmetic has machine-checked proofs, and the same math is implemented a second time in the SDK and checked against the contracts value for value. None of this is a guarantee. See [Risks](/security/risks).

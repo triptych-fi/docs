@@ -1,0 +1,54 @@
+---
+title: "Quickstart"
+description: "Connect a wallet and open your first position."
+---
+
+You need a browser wallet, ETH on Robinhood Chain for network fees, and a token to deposit, for example USDG or ETH.
+
+<Frame caption="Trade: the pair and pool at the top, the chart with your range, and the order panel on the right.">
+  <img src="/images/app-trade.webp" alt="Triptych's Trade page" />
+</Frame>
+
+<Steps>
+  <Step title="Connect your wallet">
+    Open the app and select **Connect Wallet**. The app asks you to switch to Robinhood Chain if your wallet is on another network.
+  </Step>
+  <Step title="Pick a pair and a pool">
+    On **Trade**, choose a pair such as ETH / USDG. A pair can have several pools, on different exchanges and with different fees. The header shows the selected pool's TVL, volume, fees and fee APR, and the borrow rate of each token.
+
+    <Frame caption="The market picker: every pair, its exchange, and the pools it has.">
+      <img src="/images/app-markets.webp" alt="The market picker" />
+    </Frame>
+  </Step>
+  <Step title="Set the position">
+    In the order panel:
+
+    - **Balanced**, **Long ETH** or **Short ETH**: which way the position leans when the price moves. See [Leverage and exposure](/trade/leverage-and-exposure).
+    - **Margin**: what you deposit. **Both** pays both tokens in the range's ratio, with no swap. A single token is swapped into that ratio.
+    - **Range**: pick a width (±1% to ±25%, or **Full**), drag the range on the chart, or type the minimum and maximum under it. See [Ranges](/trade/ranges).
+    - **Leverage**: 1x borrows nothing. The maximum depends on the pair, the range and what you borrow.
+    - **Manual**: split the debt between the two tokens yourself.
+
+    On a Fables pool, **Stake for FABLES** (on by default) earns FABLES instead of swap fees. Turn it off to earn the pool's swap fees.
+  </Step>
+  <Step title="Check the preview">
+    **Details** shows the liquidation prices, margin, debt, size, opening fee, estimated earnings and net APR. **Payoff** shows what closing would return at each price. See [Reading your numbers](/trade/reading-your-numbers).
+
+    <Frame caption="Payoff: what closing would return at each price, with the range and the liquidation prices.">
+      <img src="/images/app-payoff.webp" alt="The Payoff tab" width="329" className="mx-auto" />
+    </Frame>
+  </Step>
+  <Step title="Confirm">
+    Select **Open** and confirm in your wallet. The first time you use a token, your wallet also asks you to approve it.
+  </Step>
+</Steps>
+
+The position appears under the chart, in **Positions**. From there you can [manage it](/trade/manage-a-position).
+
+Opening often involves a swap. **Slippage tolerance**, in **Settings** under **Trading**, is how far the swap's price may move before the transaction is cancelled.
+
+<Tip>
+  Start at low leverage with a wide range. You earn fewer fees, and you see how the numbers move before taking more risk.
+</Tip>
+
+To earn interest without providing liquidity, go to **Lend**. See [Supplying](/lend/supplying).

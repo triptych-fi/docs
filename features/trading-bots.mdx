@@ -1,0 +1,68 @@
+---
+title: "Trading bots"
+description: "Run a bot or an AI agent that trades your smart account with a key of its own."
+---
+
+<Warning>
+  Whoever controls a bot's key can lose everything the account it trades holds, through bad trades. Keep in that account only what the bot trades with.
+</Warning>
+
+A trading bot or AI agent trades on Triptych with the [TypeScript SDK](/integrate/typescript). You give it an **agent key** on your [smart account](/features/smart-account), or a wallet of its own.
+
+## What an agent can do for you
+
+A position needs attention when the price moves. An agent watches it all day and acts at once. Some examples:
+
+- **Hold your leverage.** Leverage drifts as the price moves and interest adds up. The agent borrows or repays to keep it at your target, for example 2x.
+- **Stay neutral.** A liquidity position holds more of one token as the price moves, so its [exposure](/trade/leverage-and-exposure) changes. The agent changes what the position owes to keep that exposure near zero. You earn fees with little price risk.
+- **Keep the range around the price.** A position earns fees only while the price is inside its [range](/trade/ranges). When the price leaves, the agent closes the position and opens a new one around the current price.
+- **Compound fees.** The agent adds the fees a position earned to its liquidity.
+- **Stay clear of liquidation.** When [health](/trade/health-and-liquidation) drops to a level you set, the agent adds margin or repays debt.
+- **Switch the debt.** A position can owe either token of its pair. The agent moves the debt to the other token when that costs less interest or gives the exposure you want.
+- **React to events.** The agent lowers leverage or closes before an earnings report, or when the price starts moving fast.
+- **Close at a price.** The agent closes the position when the price reaches a level you set.
+
+You write the agent, or run one someone wrote. Triptych runs none for you.
+
+## Option 1: An agent key on your smart account
+
+An agent key trades the funds and positions already in your smart account. It can open, change and close positions, lend, swap and collect. It can never send funds out, and you can revoke it at any time. Your wallet stays the only owner.
+
+1. Open **Settings**, then **Agents**.
+2. Name the agent, choose how long the key lasts (`1d`, `7d`, `30d` or `90d`) and select **Create agent key**. You sign once. Nothing is sent on chain.
+3. Select **Copy session key** and give the line to your agent. It is shown once. Treat it like a password.
+4. Select **Send 0.001 ETH** beside the agent, or send ETH to its address (**Copy address**) from any wallet. The agent pays its own network fees from it. Your smart account pays none.
+
+```ts
+import { createPublicClient, http } from "viem";
+import { robinhood } from "viem/chains";
+import { createTriptychClient, getDeployment } from "@triptych/sdk";
+import { createSessionWallet } from "@triptych/sdk/session";
+
+const publicClient = createPublicClient({ chain: robinhood, transport: http() });
+const wallet = await createSessionWallet({
+  publicClient,
+  session: process.env.TRIPTYCH_SESSION!, // the line you copied
+});
+const triptych = createTriptychClient({
+  publicClient,
+  wallet,
+  deployment: getDeployment(robinhood.id, "uniswap-v4")!,
+});
+```
+
+To stop an agent, select **Revoke** beside it in **Settings**, then **Agents**. Its key stops working for good. **Revoke every key** ends all of them at once, including keys this browser no longer lists. It also turns one-click trading off: turn it on again after.
+
+If your agent makes its own key, select **My agent has its own key** and paste the key's address. The line you copy back then holds no secret.
+
+## Option 2: A wallet of its own
+
+1. Make a new wallet for the bot.
+2. Send it the tokens it may trade and a little ETH for network fees.
+3. Give the bot the wallet's key.
+
+The bot can do anything that wallet can. The most it can lose is what the wallet holds.
+
+## Why there are no trade limits
+
+A swap can be routed through any pool, including one whoever made it priced as they like. So a key that can trade can lose the funds it trades with, whatever limits sit on top. Triptych doesn't add limits that would only look safe.

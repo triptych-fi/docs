@@ -1,0 +1,49 @@
+---
+title: "Integrations"
+description: "The exchanges, price feeds, aggregators and infrastructure Triptych is built on."
+---
+
+Triptych doesn't run its own exchange, price feeds or wallet. It connects to existing services and adds lending on top. Each one is a dependency:
+
+| Integration | What Triptych uses it for | What depends on it |
+|---|---|---|
+| Uniswap v3, Uniswap v4, Fables | Pools that hold positions' liquidity | Positions on that exchange |
+| Chainlink, Pyth | Token prices | Health, liquidations, borrow limits |
+| KyberSwap, 0x, 1inch, Velora, OpenOcean | Swap routing | Swaps, and swaps inside position actions |
+| ZeroDev | The smart account and sending its transactions | One-click trading |
+| Robinhood Chain | The network everything runs on | Everything |
+
+Aggregators and smart accounts are optional: without them you can still open, manage and close positions with your wallet, with swaps going through the pair's own pools. Price feeds are not: the contracts can't value a position without them.
+
+## Exchanges
+
+A position's liquidity sits in a pool on its exchange, where it trades like any other liquidity. Each exchange has an **adapter**: a contract that adds, removes and values liquidity there and holds it for Triptych's positions.
+
+| Exchange | Notes |
+|---|---|
+| [Uniswap v4](https://docs.uniswap.org) | Singleton pool manager with custom hooks. Supports hook pools and applications built on v4, including earning swap fees on [Fables](https://www.fables.fi) pools. |
+| [Fables](https://www.fables.fi) | Application built on Uniswap v4 with dynamic-fee hooks. Positions opened through the Fables adapter are staked and earn FABLES in place of swap fees. |
+| [Uniswap v3](https://docs.uniswap.org) | Several pools per pair, at different fee tiers. |
+
+All three lend from one pool, Core, so a bug in any of their contracts could reach Core's lenders as well as the liquidity held there. Triptych can't protect against that. See [Lender risks](/lend/lender-risks#who-shares-the-risk).
+
+## Price feeds
+
+[Chainlink](https://chain.link) prices every listed token today. A token Chainlink doesn't cover can be listed through [Pyth](https://www.pyth.network). See [Prices](/security/prices).
+
+## Swap aggregators
+
+An aggregator holds no liquidity. It searches many exchanges and returns the best route. The [Swap](/features/swap) page lists every quote. For a position's swaps, the app compares the pair's own pools with the aggregators and uses whichever pays more after network fees.
+
+- Triptych's router only sends swaps to aggregator contracts on its own fixed list, and approves each one for the amount being swapped and no more.
+- Every swap carries a minimum to receive, and is simulated before your wallet sees it.
+- Triptych adds no fee. An aggregator's own fee is included in its quote.
+
+## Smart accounts
+
+The [smart account](/features/smart-account) is a contract that acts as an account and sets its own rules about who may do what ([ERC-4337](https://eips.ethereum.org/EIPS/eip-4337)).
+
+- [ZeroDev](https://docs.zerodev.app) makes **Kernel**, the account contract, and its permission system. Your wallet is the owner. The session key holds a permission listing what it may call, for how long and how many times, and the contract checks every call on chain.
+- ZeroDev also runs the service that submits the account's transactions, and pays their network fees while Triptych's gas policy covers them. It can't change what a transaction does, only submit it or not.
+
+The Kernel contract holds what you deposit into the smart account, so a bug in it could affect those funds.

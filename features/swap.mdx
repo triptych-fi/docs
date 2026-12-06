@@ -1,0 +1,28 @@
+---
+title: "Swap"
+description: "Swap tokens at the best price found, with no Triptych fee."
+---
+
+**Swap**, in the top bar, exchanges one token for another on Robinhood Chain. Triptych charges nothing for it.
+
+<Frame caption="Swap: what you sell, what you buy, and the route's details.">
+  <img src="/images/app-swap.webp" alt="The Swap page" width="560" className="mx-auto" />
+</Frame>
+
+The app asks KyberSwap, 0x, 1inch, Velora and OpenOcean for a quote at once. It lists every quote and selects the one that leaves you the most after network fees. You can pick another, or turn an aggregator off in **Settings**.
+
+| Row | Meaning |
+|---|---|
+| **Max slippage** | How far the result may fall short of the quote. |
+| **Minimum received** | The least you will get. Below it, the swap is cancelled. |
+| **Price impact** | What you get against what you pay, both at market prices. |
+| **Network fee** | The cost of the transaction. |
+| **Route** | Which exchanges the swap goes through. |
+| **Triptych fee** | Always 0%. |
+
+- The swap goes from your wallet straight to the aggregator's contract. With the [smart account](/features/smart-account) on, it goes through Triptych's router.
+- Every swap is simulated before your wallet sees it. What arrives must meet the minimum shown.
+- A token approval covers the exact amount of the swap. With **Infinite approvals** on in **Settings**, you approve each token once, with no limit.
+- A lower **Max slippage** protects the price, and makes a cancelled swap more likely in a fast market.
+- Above 5% price impact the app warns you. Above 15%, the button reads **Swap anyway**.
+- A token that isn't listed can be found by its address and imported. Anyone can create a token with any name, so check the address first.

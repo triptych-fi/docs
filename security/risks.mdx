@@ -1,0 +1,75 @@
+---
+title: "Risks"
+description: "What can go wrong when you use Triptych. Read this before depositing."
+---
+
+<Warning>
+  You can lose some or all of what you deposit. Only use funds you can afford to lose. Nothing in these docs is financial advice.
+</Warning>
+
+## For liquidity providers
+
+<AccordionGroup>
+  <Accordion title="Liquidation" icon="heart-crack">
+    If a position's health falls below 1.00, anyone can liquidate it, and you lose part of its collateral plus a penalty. There is no warning and no grace period. Higher leverage, narrower ranges and more volatile tokens bring liquidation closer. See [Health and liquidation](/trade/health-and-liquidation).
+  </Accordion>
+  <Accordion title="Impermanent loss, multiplied" icon="trending-down">
+    A liquidity position ends up holding more of whichever token fell. With leverage, that loss is larger relative to your margin. Fees may not make up for it.
+  </Accordion>
+  <Accordion title="Interest" icon="percent">
+    Debt grows over time, and rates can rise sharply when a market is heavily borrowed. A profitable position can stop being so without the price moving.
+  </Accordion>
+  <Accordion title="Out of range" icon="move-horizontal">
+    A position outside its range earns nothing and still pays interest.
+  </Accordion>
+  <Accordion title="Slippage" icon="arrow-left-right">
+    Opening and closing usually involve swaps. In a thin or fast market you can receive less than the preview showed, up to your max slippage setting.
+  </Accordion>
+</AccordionGroup>
+
+## For lenders
+
+<AccordionGroup>
+  <Accordion title="Bad debt" icon="circle-minus">
+    If a borrower's position ends up worth less than its debt, the shortfall is shared among that market's lenders. See [Lender risks](/lend/lender-risks).
+  </Accordion>
+  <Accordion title="Every exchange in your set" icon="layers">
+    Lenders in the Core set back positions on Uniswap v3, Uniswap v4 and Fables. A flaw in any of those adapters, or in an exchange that joins Core later, can cost every Core lender.
+  </Accordion>
+  <Accordion title="Waiting to withdraw" icon="hourglass">
+    Only tokens that aren't lent out can be withdrawn. At very high utilization you may have to wait.
+  </Accordion>
+</AccordionGroup>
+
+## For everyone
+
+<AccordionGroup>
+  <Accordion title="Smart contracts" icon="file-code">
+    The contracts may contain bugs. Tests, reviews and proofs lower that risk and can't remove it. The contracts can't be upgraded, so a bug can't be patched in place.
+  </Accordion>
+  <Accordion title="Oracles" icon="radio-tower">
+    A late, wrong or halted price feed can let unsafe positions stand, or make safe ones liquidatable. See [Prices](/security/prices).
+  </Accordion>
+  <Accordion title="Stock tokens" icon="building-2">
+    Tokenized stocks depend on their issuer, and their prices can jump when markets reopen. See [Stock tokens](/stocks/stock-tokens).
+  </Accordion>
+  <Accordion title="Other protocols" icon="link">
+    Triptych builds on exchanges, price feeds and swap aggregators, and runs on a blockchain. A failure in any of them can affect you.
+  </Accordion>
+  <Accordion title="The tokens themselves" icon="coins">
+    A stablecoin can lose its peg. A token's issuer can freeze or change it. Triptych can't protect against a token failing.
+  </Accordion>
+  <Accordion title="Your keys and your device" icon="key-round">
+    Triptych can't recover a lost wallet or reverse a transaction. Someone with access to your device could trade with a smart account's session key until it expires. They can't send funds anywhere but your wallet, but they can lose the account's funds through bad trades. The same holds for a [trading bot](/features/trading-bots)'s key. Fake copies of the app exist: check the address before connecting.
+  </Accordion>
+  <Accordion title="Admin settings" icon="settings">
+    A few settings can change within limits fixed in the contracts. The ones that matter most are which tokens are listed, their price feeds, and which exchanges join the Core set. The timelock's delay is zero today, so these changes take effect at once. See [What the admin can and can't do](/security/admin-powers).
+  </Accordion>
+  <Accordion title="Law and regulation" icon="scale">
+    Rules on leveraged products and tokenized stocks differ by country and can change. Whether you may use Triptych where you live is your responsibility.
+  </Accordion>
+</AccordionGroup>
+
+## The app's terms
+
+Using the app means accepting its [Terms](https://triptych-vert.vercel.app/terms). They include who the app is offered to.
