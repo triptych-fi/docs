@@ -15,7 +15,7 @@ It asks the indexer for positions near liquidation on every exchange, checks eac
 import { createPublicClient, createWalletClient, formatUnits, type Hex, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { robinhood } from "viem/chains";
-import { createIndexerClient, createTriptychClient, getDeployments } from "@triptych/sdk";
+import { createIndexerClient, createTriptychClient } from "@triptych/sdk";
 
 // 1. One client reads the chain, one signs. The liquidator needs ETH for gas and nothing else
 const transport = http(process.env.RPC_URL); // unset: the chain's public RPC
@@ -26,18 +26,14 @@ const wallet = createWalletClient({
   transport,
 });
 
-// 2. One Triptych client per exchange: Uniswap v3, Uniswap v4 and Fables
-const clients = new Map(
-  getDeployments(robinhood.id).map((deployment) => [deployment.key, createTriptychClient({ publicClient, wallet, deployment })]),
-);
+// 2. Triptych: one client for every exchange
+const triptych = createTriptychClient({ publicClient, wallet });
 
 // 3. Positions with debt, lowest health first. The indexer's health can lag the chain: it only picks candidates
 const indexer = createIndexerClient({ url: process.env.INDEXER_URL! });
 const candidates = (await indexer.borrowers()).filter((b) => b.health !== null && b.health < 1.05);
 
 for (const borrower of candidates) {
-  const triptych = clients.get(borrower.deployment);
-  if (!triptych) continue;
   try {
     // 4. Prepare: reads the position's health from the chain, which is the answer that counts
     const liquidation = await triptych.liquidate({ borrower: borrower.account, id: BigInt(borrower.positionId) });

@@ -25,7 +25,7 @@ A complete script: it lends 100 USDG and prints the receipt. Save it as `supply.
 import { createPublicClient, createWalletClient, formatUnits, type Hex, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { robinhood } from "viem/chains";
-import { createTriptychClient, getDeployment } from "@triptych/sdk";
+import { createTriptychClient } from "@triptych/sdk";
 
 // 1. One client reads the chain, one signs
 const transport = http(process.env.RPC_URL); // unset: the chain's public RPC
@@ -36,9 +36,9 @@ const wallet = createWalletClient({
   transport,
 });
 
-// 2. Triptych on one exchange: "uniswap-v3", "uniswap-v4" or "fables". All three share the same lending markets
-const triptych = createTriptychClient({ publicClient, wallet, deployment: getDeployment(robinhood.id, "uniswap-v3")! });
-const usdg = triptych.deployment.external.stable;
+// 2. Triptych: one client for every exchange. They share the same lending markets
+const triptych = createTriptychClient({ publicClient, wallet });
+const usdg = triptych.external.stable;
 
 // 3. Prepare: reads the chain, signs nothing
 const supply = await triptych.supply({ asset: usdg, amount: 100_000000n }); // 100 USDG (6 decimals)

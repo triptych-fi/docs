@@ -3,7 +3,7 @@ title: "TypeScript SDK"
 description: "Read state, open and manage positions, lend and read history with @triptych/sdk."
 ---
 
-Set up the client as in [Build with Triptych](/integrate/overview#first-transaction). One client is one exchange's deployment: `"uniswap-v3"`, `"uniswap-v4"` or `"fables"`. All three borrow from the same lending markets.
+Set up the client as in [Build with Triptych](/integrate/overview#first-transaction). One client covers every exchange: Uniswap v3, Uniswap v4 and Fables. All three borrow from the same lending markets.
 
 ## How an action works
 
@@ -30,7 +30,7 @@ A complete script: 3x on ETH / USDG with 100 USDG of margin. Run it with `PRIVAT
 import { createPublicClient, createWalletClient, formatUnits, type Hex, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { robinhood } from "viem/chains";
-import { createTriptychClient, getDeployment } from "@triptych/sdk";
+import { createTriptychClient } from "@triptych/sdk";
 
 // 1. One client reads the chain, one signs
 const transport = http(process.env.RPC_URL); // unset: the chain's public RPC
@@ -41,18 +41,18 @@ const wallet = createWalletClient({
   transport,
 });
 
-// 2. Triptych on one exchange: "uniswap-v3", "uniswap-v4" or "fables"
-const triptych = createTriptychClient({ publicClient, wallet, deployment: getDeployment(robinhood.id, "uniswap-v3")! });
-const { weth, stable: usdg } = triptych.deployment.external;
+// 2. Triptych: one client for every exchange
+const triptych = createTriptychClient({ publicClient, wallet });
+const { weth, stable: usdg } = triptych.external;
 
 // 3. ETH's price in USDG now, from the oracle, to put the range around
-const pair = await triptych.pair(weth, usdg);
-const price = Number(pair.price0Wad) / Number(pair.price1Wad);
+const [eth, dollar] = await Promise.all([triptych.market(weth), triptych.market(usdg)]);
+const price = Number(eth.priceWad) / Number(dollar.priceWad);
 
 // 4. Prepare: 3x on ETH / USDG, 100 USDG of margin, 10% either side of the price. Nothing is signed
 const open = await triptych.openPosition({
   pair: { token0: weth, token1: usdg }, // any order
-  pool: { fee: 3000 }, // v4: { fee, tickSpacing }; Fables: { hooks, tickSpacing }
+  pool: { dex: "uniswap-v3", fee: 3000 }, // the pool and its exchange: see below
   range: { lowerPrice: price * 0.9, upperPrice: price * 1.1, quote: usdg },
   margin: { token: usdg, amount: 100_000000n }, // 100 USDG (6 decimals)
   leverage: 3, // 100 of margin, 200 borrowed
@@ -73,6 +73,16 @@ console.log(receipt.status, receipt.transactionHash);
 
 `borrow` sets what the debt is in, and so the position's [exposure](/trade/leverage-and-exposure#five-position-types): `"pair"` (balanced), `"token0"`, `"token1"`, or `{ token0Bps: 7000 }` for 70% of the debt's value in token0. `token0` and `token1` are the pair as the exchange sorts it: read them from `open.preview`.
 
+`pool` names the exchange and the pool on it:
+
+| Exchange | `pool` |
+|---|---|
+| Uniswap v3 | `{ dex: "uniswap-v3", fee }` |
+| Uniswap v4 | `{ dex: "uniswap-v4", fee, tickSpacing }` |
+| Fables | `{ dex: "fables", hooks, tickSpacing }` |
+
+`fee` is in hundredths of a basis point: 3000 is 0.30%. A Fables position is staked and earns FABLES. Pass `stake: false` to earn the pool's swap fees instead. That choice can't be changed later.
+
 ## Lower leverage
 
 A complete script: it finds the wallet's position and brings it down to 2x. `INDEXER_URL` is the address of Triptych's indexer.
@@ -81,7 +91,7 @@ A complete script: it finds the wallet's position and brings it down to 2x. `IND
 import { createPublicClient, createWalletClient, formatUnits, type Hex, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { robinhood } from "viem/chains";
-import { createIndexerClient, createTriptychClient, getDeployment, positionIds } from "@triptych/sdk";
+import { createIndexerClient, createTriptychClient, positionIds } from "@triptych/sdk";
 
 // 1. One client reads the chain, one signs
 const transport = http(process.env.RPC_URL); // unset: the chain's public RPC
@@ -91,12 +101,12 @@ const wallet = createWalletClient({
   chain: robinhood,
   transport,
 });
-const triptych = createTriptychClient({ publicClient, wallet, deployment: getDeployment(robinhood.id, "uniswap-v3")! });
+const triptych = createTriptychClient({ publicClient, wallet });
 
-// 2. The wallet's positions on this exchange: the indexer knows their ids
+// 2. The wallet's positions, on every exchange: the indexer knows their ids
 const indexer = createIndexerClient({ url: process.env.INDEXER_URL! });
 const [id] = await positionIds(indexer, triptych, wallet.account.address);
-if (id === undefined) throw new Error("this wallet has no position here");
+if (id === undefined) throw new Error("this wallet has no position");
 
 // 3. Prepare: down to 2x. Part of the liquidity is removed and repays debt; nothing leaves the wallet
 const lever = await triptych.setLeverage({ id, leverage: 2 });
@@ -126,6 +136,7 @@ Each is `await (await triptych.action(args)).execute()`. `id` is the position's 
 | `withdraw` | `{ asset, amount }`, or `amount: "all"` | Takes the deposit back, with its interest |
 | `openPosition` | above | Opens a position, leveraged or not |
 | `setLeverage` | `{ id, leverage, borrow? }` | Moves to a target leverage: up borrows, down removes liquidity and repays |
+| `switchDebt` | `{ id, from }` | Moves a debt into the pair's other token, which changes the position's exposure |
 | `repay` | `{ id, repay: { token, amount } }`, or `repay: "all"` | Repays debt from the wallet |
 | `addMargin` | `{ id, margin: { token, amount } }` | Adds margin from the wallet |
 | `removeMargin` | `{ id, fraction }` | Takes a share of the liquidity out to the wallet |
@@ -138,7 +149,6 @@ Each is `await (await triptych.action(args)).execute()`. `id` is the position's 
 
 - A full repayment takes 0.1% more than the debt, because debt grows every second. The unused part comes back in the same transaction.
 - `setLeverage` and `removeMargin` previews give the ceiling that keeps a 2% buffer (`maxLeverage`, `maxFraction`).
-- `switchDebt(triptych, { account, id, from })` moves a debt into the pair's other token, which changes the position's exposure. It is a function, not a client method.
 
 ## Read
 
@@ -180,12 +190,13 @@ Failures throw a `TriptychError` with a stable `code`, such as `POOL_NOT_FOUND`,
 
 ## Lower level: router plans
 
-An intent builds a **plan**: a list of router actions run in order in one transaction, with health checked once at the end. You can build one yourself:
+An intent builds a **plan**: a list of router actions run in order in one transaction, with health checked once at the end. You can build one yourself. Each exchange has its own router, so a plan goes through one exchange's client:
 
 ```ts
-await triptych.waitFor(await triptych.approvePermit2(wallet, usdg)); // once per token
-const { plan } = triptych.supplyPlan(usdg, 100_000000n);
-await triptych.execute(wallet, plan);
+const v3 = triptych.dex("uniswap-v3");
+await v3.waitFor(await v3.approvePermit2(wallet, usdg)); // once per token
+const { plan } = v3.supplyPlan(usdg, 100_000000n);
+await v3.execute(wallet, plan);
 ```
 
 See [How the contracts work](/contracts/how-they-work#doing-several-things-at-once-the-lock).

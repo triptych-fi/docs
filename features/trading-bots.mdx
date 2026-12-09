@@ -36,7 +36,7 @@ An agent key trades the funds and positions already in your smart account. It ca
 ```ts
 import { createPublicClient, http } from "viem";
 import { robinhood } from "viem/chains";
-import { createTriptychClient, getDeployment } from "@triptych/sdk";
+import { createTriptychClient } from "@triptych/sdk";
 import { createSessionWallet } from "@triptych/sdk/session";
 
 const publicClient = createPublicClient({ chain: robinhood, transport: http() });
@@ -44,11 +44,7 @@ const wallet = await createSessionWallet({
   publicClient,
   session: process.env.TRIPTYCH_SESSION!, // the line you copied
 });
-const triptych = createTriptychClient({
-  publicClient,
-  wallet,
-  deployment: getDeployment(robinhood.id, "uniswap-v4")!,
-});
+const triptych = createTriptychClient({ publicClient, wallet });
 ```
 
 To stop an agent, select **Revoke** beside it in **Settings**, then **Agents**. Its key stops working for good. **Revoke every key** ends all of them at once, including keys this browser no longer lists. It also turns one-click trading off: turn it on again after.
