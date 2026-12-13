@@ -1,6 +1,6 @@
 ---
 title: "TypeScript SDK"
-description: "Read state, open and manage positions, lend and read history with @triptych/sdk."
+description: "Read state, open and manage positions, lend and read history with @triptych-fi/sdk."
 ---
 
 Set up the client as in [Build with Triptych](/integrate/overview#first-transaction). One client covers every exchange: Uniswap v3, Uniswap v4 and Fables. All three borrow from the same lending markets.
@@ -30,7 +30,7 @@ A complete script: 3x on ETH / USDG with 100 USDG of margin. Run it with `PRIVAT
 import { createPublicClient, createWalletClient, formatUnits, type Hex, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { robinhood } from "viem/chains";
-import { createTriptychClient } from "@triptych/sdk";
+import { createTriptychClient } from "@triptych-fi/sdk";
 
 // 1. One client reads the chain, one signs
 const transport = http(process.env.RPC_URL); // unset: the chain's public RPC
@@ -91,7 +91,7 @@ A complete script: it finds the wallet's position and brings it down to 2x. `IND
 import { createPublicClient, createWalletClient, formatUnits, type Hex, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { robinhood } from "viem/chains";
-import { createIndexerClient, createTriptychClient, positionIds } from "@triptych/sdk";
+import { createIndexerClient, createTriptychClient, positionIds } from "@triptych-fi/sdk";
 
 // 1. One client reads the chain, one signs
 const transport = http(process.env.RPC_URL); // unset: the chain's public RPC
@@ -159,7 +159,7 @@ const [markets, deposits] = await Promise.all([triptych.markets(), triptych.lend
 The chain can't list an account's positions. The indexer can. It is optional, and nothing that signs depends on it.
 
 ```ts
-import { createIndexerClient, positionIds } from "@triptych/sdk";
+import { createIndexerClient, positionIds } from "@triptych-fi/sdk";
 
 const indexer = createIndexerClient({ url: INDEXER_URL });
 const ids = await positionIds(indexer, triptych, account);
@@ -172,13 +172,13 @@ const flows = await indexer.flows(account); // PnL = value now + withdrawnUsd - 
 By default every swap uses the exchange's own pools. Name aggregators to quote them too; each swap then takes whichever pays more.
 
 ```ts
-import { createAggregators } from "@triptych/sdk";
+import { createAggregators } from "@triptych-fi/sdk";
 
 const aggregators = createAggregators({ chainId: robinhood.id, publicClient, kyber: { clientId: "my-app" }, velora: true });
 await triptych.openPosition({ ...args, aggregators });
 ```
 
-0x and 1inch need an API key, which must stay on a server, and OpenOcean refuses browsers. `@triptych/sdk/proxy` has request handlers for that.
+0x and 1inch need an API key, which must stay on a server, and OpenOcean refuses browsers. `@triptych-fi/sdk/proxy` has request handlers for that.
 
 ## Bots
 

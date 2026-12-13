@@ -15,7 +15,7 @@ It asks the indexer for positions near liquidation on every exchange, checks eac
 import { createPublicClient, createWalletClient, formatUnits, type Hex, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { robinhood } from "viem/chains";
-import { createIndexerClient, createTriptychClient } from "@triptych/sdk";
+import { createIndexerClient, createTriptychClient } from "@triptych-fi/sdk";
 
 // 1. One client reads the chain, one signs. The liquidator needs ETH for gas and nothing else
 const transport = http(process.env.RPC_URL); // unset: the chain's public RPC

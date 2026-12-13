@@ -84,10 +84,10 @@ For the formulas, see [The health check](/math/health-check).
 
 ## From JavaScript
 
-The three crates, compiled to WebAssembly, are `@triptych/sdk-core`. `@triptych/sdk` loads it for you.
+The three crates, compiled to WebAssembly, are `@triptych-fi/sdk-core`. `@triptych-fi/sdk` loads it for you.
 
 ```ts
-import init, { maxLeverage } from "@triptych/sdk-core";
+import init, { maxLeverage } from "@triptych-fi/sdk-core";
 
 await init(); // once: loads the .wasm
 const leverage = maxLeverage({ collateral, borrow: "pairRatio", penaltyWad, borrowFeeWad: "0x0" });

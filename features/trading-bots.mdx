@@ -36,8 +36,8 @@ An agent key trades the funds and positions already in your smart account. It ca
 ```ts
 import { createPublicClient, http } from "viem";
 import { robinhood } from "viem/chains";
-import { createTriptychClient } from "@triptych/sdk";
-import { createSessionWallet } from "@triptych/sdk/session";
+import { createTriptychClient } from "@triptych-fi/sdk";
+import { createSessionWallet } from "@triptych-fi/sdk/session";
 
 const publicClient = createPublicClient({ chain: robinhood, transport: http() });
 const wallet = await createSessionWallet({

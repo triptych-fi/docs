@@ -5,13 +5,13 @@ description: "The SDKs, what each is for, and the shortest path to a first trans
 
 | Package | Language | Use it for |
 |---|---|---|
-| `@triptych/sdk` | TypeScript | Reading state, building and sending transactions, history, agent tools |
-| `@triptych/sdk-core` | TypeScript (WebAssembly) | The Rust crates below, in a browser or Node |
+| `@triptych-fi/sdk` | TypeScript | Reading state, building and sending transactions, history, agent tools |
+| `@triptych-fi/sdk-core` | TypeScript (WebAssembly) | The Rust crates below, in a browser or Node |
 | `triptych-sdk-core` | Rust | The contracts' math, bit for bit |
 | `triptych-sdk-flows` | Rust | Sizing a transaction: swaps, borrows, repayments, minimums |
 | `triptych-sdk-metrics` | Rust | What an app shows: values, profit, rates, totals |
 
-All are MIT licensed. Every number the TypeScript SDK computes comes from the Rust crates, so every app built on them shows the same figures. The SDK and platform are also built for agents: connect a bot or AI agent to a user's [ZeroDev](/features/smart-account) smart account with `@triptych/sdk/session`, or run it with a dedicated wallet via [Trading bots](/features/trading-bots).
+All are MIT licensed. Every number the TypeScript SDK computes comes from the Rust crates, so every app built on them shows the same figures. The SDK and platform are also built for agents: connect a bot or AI agent to a user's [ZeroDev](/features/smart-account) smart account with `@triptych-fi/sdk/session`, or run it with a dedicated wallet via [Trading bots](/features/trading-bots).
 
 <Note>
   The SDK is open source at [github.com/triptych-fi/sdk](https://github.com/triptych-fi/sdk). It is not on npm or crates.io yet: until it is, build it from there.
@@ -25,7 +25,7 @@ A complete script: it lends 100 USDG and prints the receipt. Save it as `supply.
 import { createPublicClient, createWalletClient, formatUnits, type Hex, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { robinhood } from "viem/chains";
-import { createTriptychClient } from "@triptych/sdk";
+import { createTriptychClient } from "@triptych-fi/sdk";
 
 // 1. One client reads the chain, one signs
 const transport = http(process.env.RPC_URL); // unset: the chain's public RPC

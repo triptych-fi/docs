@@ -1,6 +1,6 @@
 ---
 name: triptych
-description: Trade and lend on Triptych, where DEX liquidity positions (Uniswap v3, Uniswap v4, Fables) borrow from lending markets on Robinhood Chain. Use to open, manage and close leveraged liquidity positions, lend tokens, liquidate, or read markets and positions with @triptych/sdk.
+description: Trade and lend on Triptych, where DEX liquidity positions (Uniswap v3, Uniswap v4, Fables) borrow from lending markets on Robinhood Chain. Use to open, manage and close leveraged liquidity positions, lend tokens, liquidate, or read markets and positions with @triptych-fi/sdk.
 license: MIT
 ---
 
@@ -21,13 +21,13 @@ Triptych is a lending protocol for liquidity providers on Robinhood Chain. A pos
 ```ts
 import { createPublicClient, http } from "viem";
 import { robinhood } from "viem/chains";
-import { createTriptychClient } from "@triptych/sdk";
+import { createTriptychClient } from "@triptych-fi/sdk";
 
 const publicClient = createPublicClient({ chain: robinhood, transport: http(process.env.RPC_URL) });
 const triptych = createTriptychClient({ publicClient }); // add `wallet` to send
 ```
 
-Install with `npm install @triptych/sdk viem`. Until the package is on npm, build it from https://github.com/triptych-fi/sdk.
+Install with `npm install @triptych-fi/sdk viem`. Until the package is on npm, build it from https://github.com/triptych-fi/sdk.
 
 ## How an action works
 
@@ -45,7 +45,7 @@ As model tools: `intentTools` (name, description, JSON schema for each intent), 
 Never ask for a private key. The user creates an agent key in the Triptych app (**Settings**, then **Agents**) and gives you one line starting with `trp1:`. Store it as a secret and never log it.
 
 ```ts
-import { createSessionWallet } from "@triptych/sdk/session"; // needs @zerodev/sdk, @zerodev/permissions, tslib
+import { createSessionWallet } from "@triptych-fi/sdk/session"; // needs @zerodev/sdk, @zerodev/permissions, tslib
 
 const wallet = await createSessionWallet({ publicClient, session: process.env.TRIPTYCH_SESSION! });
 const triptych = createTriptychClient({ publicClient, wallet });
