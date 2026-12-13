@@ -32,6 +32,31 @@ Live on Robinhood Chain (built on Arbitrum) across Uniswap v4, Uniswap v3, and F
   </Card>
 </Columns>
 
+## Build with AI
+
+Triptych is built for agents. An agent reads these docs, prepares any action with the SDK and trades your smart account with a key you can revoke.
+
+<Columns cols={3}>
+  <Card title="Overview" icon="bot" href="/integrate/agents">
+    Use the docs and the SDK from AI tools.
+  </Card>
+  <Card title="Agent skill" icon="sparkles" href="/integrate/agents#agent-skill">
+    Teach a coding agent how to trade on Triptych safely.
+  </Card>
+  <Card title="MCP server" icon="plug" href="/integrate/agents#mcp-server">
+    Connect AI tools to these docs.
+  </Card>
+  <Card title="Agent tools" icon="wrench" href="/integrate/agents#agent-tools">
+    Every action as a tool definition for any model.
+  </Card>
+  <Card title="Trading bots" icon="key-round" href="/features/trading-bots">
+    Give an agent a key that trades your smart account.
+  </Card>
+  <Card title="llms.txt" icon="file-text" href="/integrate/agents#llms-txt">
+    Point AI tools at an index of every page.
+  </Card>
+</Columns>
+
 ## Built for Uniswap v4 and hooks
 
 Building and testing a Uniswap v4 hook, or an application on top of v4, requires real pool liquidity to see how it behaves under live swaps. Putting up all of that capital upfront is a bottleneck.
@@ -47,10 +72,6 @@ Representing liquidity directly as ERC-6909 balances removes per-position contra
 ## 24/7 tokenized stocks
 
 Supported tokenized stocks and funds (such as NVDA, SPY, and GLD paired with USDG or ETH) trade on chain 24/7. You can provide liquidity in any supported stock around the clock and earn swap fees even while traditional markets are closed. Borrow against stock LP positions during market hours, and add margin, repay, close, or open 1x positions at any time. See [Stock tokens](/stocks/stock-tokens).
-
-## Built for agents
-
-Both the platform and the [SDK](/integrate/overview) are built for autonomous agents. In **Settings**, under **Agents**, you create an agent key on your [smart account](/features/smart-account) and give it to any script or AI agent, which trades through `@triptych/sdk/session`. Or run a bot on a wallet of its own. See [Trading bots](/features/trading-bots).
 
 ## Design principles
 

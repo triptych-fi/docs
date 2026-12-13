@@ -66,7 +66,8 @@
             "icon": "rocket",
             "pages": [
               "index",
-              "get-started/quickstart"
+              "get-started/quickstart",
+              "integrate/agents"
             ]
           },
           {
@@ -120,8 +121,7 @@
               "integrate/overview",
               "integrate/typescript",
               "integrate/rust",
-              "integrate/liquidations",
-              "integrate/agents"
+              "integrate/liquidations"
             ]
           }
         ]
