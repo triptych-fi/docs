@@ -27,7 +27,7 @@ const publicClient = createPublicClient({ chain: robinhood, transport: http(proc
 const triptych = createTriptychClient({ publicClient }); // add `wallet` to send
 ```
 
-Install with `npm install @triptych-fi/sdk viem`. Until the package is on npm, build it from https://github.com/triptych-fi/sdk.
+Install with `npm install @triptych-fi/sdk viem`.
 
 ## How an action works
 

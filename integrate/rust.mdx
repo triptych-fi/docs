@@ -16,9 +16,7 @@ The Rust SDK is three crates of pure functions. They do no I/O: you read the sta
 triptych-sdk-core = "0.1" # Rust 1.88 or later; features: serde, wasm
 ```
 
-<Note>
-  The crates are open source at [github.com/triptych-fi/sdk](https://github.com/triptych-fi/sdk). They are not on crates.io yet: until they are, use them from there.
-</Note>
+The source is at [github.com/triptych-fi/sdk](https://github.com/triptych-fi/sdk).
 
 Every function in `triptych-sdk-core` returns exactly what the contract returns, and an `Error` exactly where the contract reverts. About 20,000 inputs are run through the Solidity code, and the crate must reproduce every output. So a result computed here is the result the chain will give.
 
