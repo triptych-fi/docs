@@ -43,7 +43,7 @@ const result = preparedToJson(prepared);
 await prepared.execute();
 ```
 
-Amounts go in and come out as decimal strings, since JSON has no big integers. The SDK also has its own `llms.txt`: the SDK on one page, with the units, the error codes and the rules to follow before sending.
+Amounts go in and come out as decimal strings, since JSON has no big integers. The SDK also has its own [`llms.txt`](https://github.com/triptych-fi/sdk/blob/main/ts-sdk/client/llms.txt), shipped in the npm package too: the SDK on one page, with the units, the error codes and the rules to follow before sending.
 
 <Warning>
   Keep signing out of the model. Preparing only reads the chain. Show the preview and its warnings to a person, or check them against your own limits, before your code sends.

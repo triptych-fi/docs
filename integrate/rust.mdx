@@ -14,9 +14,10 @@ The Rust SDK is three crates of pure functions. They do no I/O: you read the sta
 ```toml
 [dependencies]
 triptych-sdk-core = "0.1" # Rust 1.88 or later; features: serde, wasm
+alloy-primitives = "1.4"  # U256 and the uint! macro the examples use
 ```
 
-The source is at [github.com/triptych-fi/sdk](https://github.com/triptych-fi/sdk).
+API reference on docs.rs: [triptych-sdk-core](https://docs.rs/triptych-sdk-core), [triptych-sdk-flows](https://docs.rs/triptych-sdk-flows), [triptych-sdk-metrics](https://docs.rs/triptych-sdk-metrics). The source is at [github.com/triptych-fi/sdk](https://github.com/triptych-fi/sdk).
 
 Every function in `triptych-sdk-core` returns exactly what the contract returns, and an `Error` exactly where the contract reverts. About 20,000 inputs are run through the Solidity code, and the crate must reproduce every output. So a result computed here is the result the chain will give.
 
