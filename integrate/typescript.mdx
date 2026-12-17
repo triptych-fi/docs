@@ -124,7 +124,7 @@ console.log(receipt.status, receipt.transactionHash);
 // await (await triptych.closePosition({ id })).execute();
 ```
 
-The same call with a higher `leverage` borrows more and adds it to the position.
+The same call with a higher `leverage` borrows more and adds it to the position. Lowering leverage sweeps redeemed surplus into the debt and enforces minimum repayments on chain; pass `swap: false` to repay without swapping, or `checkPosition: true` on routers advertising `checkPosition` to also bound ending leverage, debt, units and health. To inspect the resulting position and wallet deltas before sending on an `eth_simulateV1`-capable RPC, call `simulateEdit(client, account, id, lever)`.
 
 ## All actions
 
@@ -135,7 +135,7 @@ Each is `await (await triptych.action(args)).execute()`. `id` is the position's 
 | `supply` | `{ asset, amount }` | Lends a token |
 | `withdraw` | `{ asset, amount }`, or `amount: "all"` | Takes the deposit back, with its interest |
 | `openPosition` | above | Opens a position, leveraged or not |
-| `setLeverage` | `{ id, leverage, borrow? }` | Moves to a target leverage: up borrows, down removes liquidity and repays |
+| `setLeverage` | `{ id, leverage, borrow?, swap?, checkPosition? }` | Moves to a target leverage: up borrows, down removes liquidity, sweeps surplus and enforces minimum repayments |
 | `switchDebt` | `{ id, from }` | Moves a debt into the pair's other token, which changes the position's exposure |
 | `repay` | `{ id, repay: { token, amount } }`, or `repay: "all"` | Repays debt from the wallet |
 | `addMargin` | `{ id, margin: { token, amount } }` | Adds margin from the wallet |
