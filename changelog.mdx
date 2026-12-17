@@ -1,0 +1,50 @@
+---
+title: "Changelog"
+description: "Contract and SDK releases for Triptych."
+rss: true
+---
+
+<Update label="2026-12-17" description="SDK v0.2.0" tags={["SDK"]}>
+  - `@triptych-fi/sdk` `0.2.0` on npm: `setLeverage` sweeps redeemed surplus into debt, enforces minimum repayments on chain (via `repayAtLeast` when the router supports it), and adds `swap: false` and `checkPosition: true`.
+  - Added `simulateEdit(client, account, id, edit)` to simulate an edit via `eth_simulateV1` and return before/after position state and wallet deltas.
+  - Updated the `contracts/` submodule and generated ABIs to `triptych-fi/core` `v0.4.0`. `@triptych-fi/sdk-core` and the Rust crates remain at `0.1.0`.
+  - Added seeded deleverage execution tests across range boundaries, decimals, debt splits and aggregator quotes.
+
+  [Release v0.2.0](https://github.com/triptych-fi/sdk/releases/tag/v0.2.0)
+</Update>
+
+<Update label="2026-12-17" description="Core v0.4.0" tags={["Contracts"]}>
+  - Added `Action.RepayAtLeast` (22) to repay all held debt token while reverting if fewer than a minimum amount is repaid, capped at actual debt.
+  - Added `Action.CheckPosition` (21) to validate ending position debt, units, health and leverage bounds at the end of a router plan.
+  - Typed `TriptychFactory` deployer addresses and added full NatSpec on `ITriptychFactory`.
+  - Simplified `UniswapV4Adapter` hook handling, emitted `MintAmountsChanged`, and fixed `LiquidityAmounts` uint128 intermediate truncation.
+  - Added `Triptych.Proofs.Deleverage` in Lean to model bounded deleverage repayments and prove no surplus refund.
+
+  [Release v0.4.0](https://github.com/triptych-fi/core/releases/tag/v0.4.0)
+</Update>
+
+<Update label="2026-12-13" description="SDK v0.1.0" tags={["SDK"]}>
+  - Published `@triptych-fi/sdk` on npm: one client for Uniswap v3, Uniswap v4 and Fables, an intent per action with previews from the contracts' own math, an indexer client, a realtime feed, aggregator swaps and agent tools.
+  - Added `@triptych-fi/sdk/session` to trade a user's smart account with an agent key that pays its own gas.
+  - Published `@triptych-fi/sdk-core` on npm (WebAssembly) and `triptych-sdk-core`, `triptych-sdk-flows` and `triptych-sdk-metrics` on crates.io, matching contracts `v0.3.0`.
+
+  [Release v0.1.0](https://github.com/triptych-fi/sdk/releases/tag/v0.1.0)
+</Update>
+
+<Update label="2026-12-13" description="Core v0.3.0" tags={["Contracts"]}>
+  - Voluntary and liquidation repays share `BorrowLogic.repayAmounts` with an explicit rounding direction.
+  - Liquidations reuse the debt already read by the health check.
+  - Replaced `utilization`, `borrowRate` and `supplyRate` with a single `Market.rates` call.
+  - Moved modifier checks inside each modifier and added gas benchmarks for lending, idle markets, borrow and repay, and partly accrued markets.
+
+  [Release v0.3.0](https://github.com/triptych-fi/core/releases/tag/v0.3.0)
+</Update>
+
+<Update label="2026-12-11" description="Core v0.2.0" tags={["Contracts"]}>
+  - Liquidations repay whole units of principal so every liquidation clears debt and the borrower pays only for what it clears.
+  - `UniswapV4Adapter` accepts hooks that run before or after adding liquidity; removal and return-delta hooks stay blocked.
+  - Added `TriptychMarketManager.borrowIndex` for the borrow index accrued to the current block.
+  - Added dust liquidation tests, Lean model and proofs for liquidation repayments with differential vectors, and rewritten comments across core and adapters.
+
+  [Release v0.2.0](https://github.com/triptych-fi/core/releases/tag/v0.2.0)
+</Update>
