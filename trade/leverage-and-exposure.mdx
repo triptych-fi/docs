@@ -16,16 +16,18 @@ An ETH / USDG position holds some ETH and some USDG. Its debt is in ETH, in USDG
 
 ## Five position types
 
-The same position five times, with only the debt changed:
+This example uses the same position five times, with a different debt split each time.
 
 | | |
 |---|---|
-| Pool | ETH / USDG, with ETH at 3,000 |
+| Example pool | ETH / USDG on Uniswap v4, with ETH at 3,000 USDG |
 | Range | 2,700 to 3,300 |
 | Margin | 1,000 |
 | Leverage | 3x: 3,000 of liquidity (0.4756 ETH and 1,573 USDG) and 2,000 of debt |
 
-Each chart shows what closing would leave you with at every ETH price, before fees and interest. Green is above your margin, red is below. The dashed lines are liquidation prices.
+The solid line shows profit or loss at each ETH price after adding 30 days of example swap fees. The dashed line shows the effect of price alone. Both lines are before borrowing costs.
+
+All five charts assume the same swap fees. What you earn depends on trading in your range. In the order panel, select **Payoff** and set the number of days to see an estimate that accounts for borrowing costs when fee data is available.
 
 <Tabs>
   <Tab title="Long">
@@ -50,7 +52,7 @@ Each chart shows what closing would leave you with at every ETH price, before fe
     </Frame>
   </Tab>
   <Tab title="Neutral">
-    Turn on **Manual** and select **Neutral**: borrow exactly as much ETH as the position holds. A small move either way changes almost nothing, but the position loses in **both** directions further out. It is a bet that fees will be worth more than that loss.
+    Turn on **Manual** and select **Neutral**. You borrow as much ETH as the position holds at entry. Small moves have little effect. Larger moves in either direction reduce what you get back. To break even, swap fees need to cover that loss and your borrowing costs.
 
     <Frame>
       <img src="/images/payoff-neutral.svg" alt="Payoff of a neutral 3x position" />
@@ -64,6 +66,8 @@ Each chart shows what closing would leave you with at every ETH price, before fe
     </Frame>
   </Tab>
 </Tabs>
+
+The returned amounts below follow the price-only line.
 
 | | Long | Balanced | Hedged | Neutral | Short |
 |---|---|---|---|---|---|

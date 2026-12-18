@@ -14,6 +14,7 @@ P0, PA, PB = 3000.0, 2700.0, 3300.0
 MARGIN, LEVERAGE = 1000.0, 3.0
 SIZE = MARGIN * LEVERAGE
 DEBT = SIZE - MARGIN
+EXAMPLE_DAYS, EXAMPLE_SWAP_FEES = 30, 100.0  # Assumed swap fees earned, in USDG
 SIGMA_ETH, SIGMA_USD, PENALTY = 1.04, 1.02, 1.08
 
 BG, PANEL, GRID = "#121714", "#1c221f", "#222a26"
@@ -228,13 +229,16 @@ def payoff(key):
     title, sub, (dx, dy) = TYPES[key]
     W, H, x0, x1, y0, y1 = 720, 400, 64, 692, 78, 330
     pmin, pmax = 2300.0, 3700.0
-    all_e = [equity(p, *t[2]) for t in TYPES.values() for p in (pmin, pmax, P0, PA, PB)]
-    emin, emax = min(all_e + [0]) - 60, max(all_e) + 80
+    all_pnl = [equity(p, *t[2]) - MARGIN for t in TYPES.values() for p in (pmin, pmax, P0, PA, PB)]
+    pnl_min, pnl_max = min(all_pnl) - 60, max(all_pnl) + EXAMPLE_SWAP_FEES + 80
     X = lambda p: x0 + (p - pmin) / (pmax - pmin) * (x1 - x0)
-    Y = lambda e: y1 - (e - emin) / (emax - emin) * (y1 - y0)
+    Y = lambda pnl: y1 - (pnl - pnl_min) / (pnl_max - pnl_min) * (y1 - y0)
     ps = [pmin + (pmax - pmin) * i / 140 for i in range(141)]
-    path = "M" + " L".join(f"{n(X(p),1)} {n(Y(equity(p, dx, dy)),1)}" for p in ps)
-    s = head(W, H, f"{title}: what closing leaves you with at each ETH price")
+    price_only = "M" + " L".join(f"{n(X(p),1)} {n(Y(equity(p, dx, dy) - MARGIN),1)}" for p in ps)
+    with_fees = "M" + " L".join(
+        f"{n(X(p),1)} {n(Y(equity(p, dx, dy) - MARGIN + EXAMPLE_SWAP_FEES),1)}" for p in ps
+    )
+    s = head(W, H, f"{title}: profit or loss at each ETH price, with and without example swap fees")
     s += f'<text x="28" y="34" class="t">{title} · {n(LEVERAGE,0)}x</text><text x="28" y="54" class="s">{sub}</text>'
     lo, hi = liq_prices(dx, dy)
     s += f'<text x="{W-28}" y="34" text-anchor="end" class="s">ETH exposure at entry</text>'
@@ -244,30 +248,35 @@ def payoff(key):
     # range band, grid
     s += f'<rect x="{n(X(PA),1)}" y="{y0}" width="{n(X(PB)-X(PA),1)}" height="{y1-y0}" fill="{GREEN}" fill-opacity="0.06"/>'
     s += f'<text x="{n(X(PA)+6,1)}" y="{y0+14}" class="f">RANGE</text>'
-    for e in range(int(math.ceil(emin / 500) * 500), int(emax) + 1, 500):
-        s += f'<line x1="{x0}" x2="{x1}" y1="{n(Y(e),1)}" y2="{n(Y(e),1)}" stroke="{GRID}" stroke-dasharray="2 5"/>'
-        s += f'<text x="{x0-8}" y="{n(Y(e)+4,1)}" text-anchor="end" class="l">{money(e)}</text>'
+    for pnl in range(-600, 201, 200):
+        if pnl_min <= pnl <= pnl_max:
+            s += f'<line x1="{x0}" x2="{x1}" y1="{n(Y(pnl),1)}" y2="{n(Y(pnl),1)}" stroke="{GRID}" stroke-dasharray="2 5"/>'
+            s += f'<text x="{x0-8}" y="{n(Y(pnl)+4,1)}" text-anchor="end" class="l">{money(pnl)}</text>'
+    s += f'<text x="{x0}" y="{y0-8}" class="f">PNL (USDG)</text>'
     for p in (2400, 2700, 3000, 3300, 3600):
         s += f'<text x="{n(X(p),1)}" y="{y1+18}" text-anchor="middle" class="l">{money(p)}</text>'
     s += f'<text x="{x1}" y="{y1+36}" text-anchor="end" class="f">ETH PRICE</text>'
-    s += f'<line x1="{x0}" x2="{x1}" y1="{n(Y(MARGIN),1)}" y2="{n(Y(MARGIN),1)}" stroke="{MUTED}" stroke-opacity="0.6"/>'
-    s += f'<text x="{x0}" y="{y1+36}" class="l"><tspan fill="{MUTED}">—</tspan> your margin of {money(MARGIN)}   <tspan fill="{GREEN}">—</tspan> above it   <tspan fill="{RED}">—</tspan> below it</text>'
+    s += f'<line x1="{x0}" x2="{x1}" y1="{n(Y(0),1)}" y2="{n(Y(0),1)}" stroke="{MUTED}" stroke-opacity="0.6"/>'
+    s += f'<text x="{x0}" y="{y1+36}" class="l"><tspan fill="{GREEN}">—</tspan><tspan fill="{RED}">—</tspan> {EXAMPLE_DAYS}-day example · +{money(EXAMPLE_SWAP_FEES)} USDG in swap fees</text>'
+    s += f'<line x1="{x0}" x2="{x0+22}" y1="{y1+50}" y2="{y1+50}" stroke="{MUTED}" stroke-width="2" stroke-dasharray="5 4"/>'
+    s += f'<text x="{x0+30}" y="{y1+54}" class="l">Price only</text>'
     for lp in (lo, hi):
         if lp and pmin < lp < pmax:
             s += f'<line x1="{n(X(lp),1)}" x2="{n(X(lp),1)}" y1="{y0}" y2="{y1}" stroke="{AMBER}" stroke-dasharray="4 4" stroke-opacity="0.8"/>'
             s += f'<text x="{n(X(lp),1)}" y="{y1-6}" text-anchor="middle" class="f" style="fill:{AMBER}">LIQ {money(lp)}</text>'
-    # the curve, green above the margin and red below
-    m = n(Y(MARGIN), 1)
+    # the curve after fees, green above break-even and red below
+    m = n(Y(0), 1)
     s += f'<clipPath id="up"><rect x="0" y="0" width="{W}" height="{m}"/></clipPath><clipPath id="dn"><rect x="0" y="{m}" width="{W}" height="{H}"/></clipPath>'
-    s += f'<path d="{path}" fill="none" stroke="{GREEN}" stroke-width="2.5" stroke-linejoin="round" clip-path="url(#up)"/>'
-    s += f'<path d="{path}" fill="none" stroke="{RED}" stroke-width="2.5" stroke-linejoin="round" clip-path="url(#dn)"/>'
+    s += f'<path d="{price_only}" fill="none" stroke="{MUTED}" stroke-width="2" stroke-dasharray="5 4"/>'
+    s += f'<path d="{with_fees}" fill="none" stroke="{GREEN}" stroke-width="2.5" stroke-linejoin="round" clip-path="url(#up)"/>'
+    s += f'<path d="{with_fees}" fill="none" stroke="{RED}" stroke-width="2.5" stroke-linejoin="round" clip-path="url(#dn)"/>'
     s += f'<line x1="{n(X(P0),1)}" x2="{n(X(P0),1)}" y1="{y0}" y2="{y1}" stroke="{MUTED}" stroke-opacity="0.35"/>'
     s += f'<text x="{n(X(P0),1)}" y="{y0-6}" text-anchor="middle" class="f">ENTRY</text>'
     # the price, sweeping: entry, up, back, down, back
     N = 72
     sweep = [P0 + (pmax - 80 - P0) * math.sin(2 * math.pi * i / N) if i <= N / 2 else P0 + (P0 - pmin - 80) * math.sin(2 * math.pi * i / N) for i in range(N + 1)]
     cx = [n(X(p), 1) for p in sweep]
-    cy = [n(Y(equity(p, dx, dy)), 1) for p in sweep]
+    cy = [n(Y(equity(p, dx, dy) - MARGIN + EXAMPLE_SWAP_FEES), 1) for p in sweep]
     s += f'<line y1="{y0}" y2="{y1}" stroke="{TEXT}" stroke-opacity="0.25">{anim("x1", cx)}{anim("x2", cx)}</line>'
     s += f'<circle r="9" fill="{TEXT}" fill-opacity="0.15">{anim("cx", cx)}{anim("cy", cy)}</circle>'
     s += f'<circle r="4.5" fill="{TEXT}">{anim("cx", cx)}{anim("cy", cy)}</circle>'
